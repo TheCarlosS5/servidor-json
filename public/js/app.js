@@ -62,6 +62,75 @@ function initPreferences() {
   }
 }
 
+function pulseBrandEmblem() {
+  document.querySelectorAll(".m3e-emblem").forEach((el) => {
+    el.classList.remove("is-theme-pulsing");
+    void el.getBoundingClientRect();
+    el.classList.add("is-theme-pulsing");
+  });
+}
+
+function spawnWaveRing(x, y, color) {
+  const ring = document.createElement("span");
+  ring.className = "theme-wave-ring";
+  ring.style.setProperty("--wave-x", `${x}px`);
+  ring.style.setProperty("--wave-y", `${y}px`);
+  if (color) ring.style.setProperty("--wave-color", color);
+  document.body.appendChild(ring);
+  ring.addEventListener("animationend", () => ring.remove(), { once: true });
+}
+
+function runWaveTransition(originEl, updateFn, waveColor) {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rect = originEl?.getBoundingClientRect?.();
+  const hasRect = rect && rect.width > 0 && rect.height > 0;
+  const x = hasRect ? Math.round(rect.left + rect.width / 2) : Math.round(window.innerWidth * 0.85);
+  const y = hasRect ? Math.round(rect.top + rect.height / 2) : 64;
+
+  if (reducedMotion) {
+    updateFn();
+    return;
+  }
+
+  const maxRadius = Math.ceil(
+    Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    )
+  );
+
+  if (typeof document.startViewTransition === "function") {
+    const transition = document.startViewTransition(() => {
+      updateFn();
+    });
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 560,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {});
+    transition.finished.finally(() => {
+      pulseBrandEmblem();
+    });
+    return;
+  }
+
+  updateFn();
+  spawnWaveRing(x, y, waveColor);
+  pulseBrandEmblem();
+}
+
 function applyTheme(theme, persist = true) {
   document.documentElement.setAttribute("data-theme", theme);
   if (persist) localStorage.setItem("m3e-theme", theme);
@@ -142,17 +211,20 @@ function openEditorModal(open) {
   if (!elements.editorModalBackdrop) return;
 
   if (open) {
+    if (store.saving) return;
+    renderEditor();
     if (elements.editorModalBackdrop.hidden) {
       lastFocusedBeforeModal = document.activeElement;
       elements.editorModalBackdrop.classList.add("is-entering");
       elements.editorModalBackdrop.hidden = false;
-      requestAnimationFrame(() => {
-        elements.editorModalBackdrop?.classList.remove("is-entering");
-        const firstControl = elements.editorPanel?.querySelector(".form-control, #btn-close-modal");
-        if (firstControl instanceof HTMLElement) firstControl.focus();
-      });
     }
-  } else if (!elements.editorModalBackdrop.hidden) {
+    requestAnimationFrame(() => {
+      elements.editorModalBackdrop.classList.remove("is-entering");
+      if (!elements.editorModalBackdrop.hidden) {
+        elements.editorPanel?.querySelector("#editor-modal-title")?.focus();
+      }
+    });
+  } else if (!store.saving && !elements.editorModalBackdrop.hidden) {
     elements.editorModalBackdrop.hidden = true;
     if (lastFocusedBeforeModal instanceof HTMLElement) {
       lastFocusedBeforeModal.focus();
@@ -168,10 +240,12 @@ function openDeleteModal(id) {
 
   pendingDeleteTargetId = String(id);
   const depCount = store.getDependencyCount(cfg.key, id);
+  const label = cfg.recordLabel(record, store);
+  elements.btnDialogConfirm.disabled = depCount > 0;
   elements.deleteDialogDesc.textContent =
     depCount > 0
-      ? `${cfg.singular} #${id} tiene ${depCount} ${depCount === 1 ? "vínculo activo" : "vínculos activos"} en otra tabla de message.json. ¿Seguro que deseas eliminarlo?`
-      : `¿Confirmas eliminar ${cfg.singular} #${id} de message.json? Esta acción no se puede deshacer.`;
+      ? `«${label}» tiene ${depCount} ${depCount === 1 ? "registro relacionado" : "registros relacionados"}. Resuelve esos vínculos para eliminarlo.`
+      : `¿Eliminar ${cfg.singular.toLowerCase()} «${label}»? Esta acción no se puede deshacer.`;
 
   lastFocusedBeforeDelete = document.activeElement;
   elements.deleteDialogBackdrop.classList.add("is-entering");
@@ -183,7 +257,7 @@ function openDeleteModal(id) {
 }
 
 function closeDeleteModal() {
-  if (!elements.deleteDialogBackdrop || elements.deleteDialogBackdrop.hidden) return;
+  if (store.saving || !elements.deleteDialogBackdrop || elements.deleteDialogBackdrop.hidden) return;
   elements.deleteDialogBackdrop.hidden = true;
   pendingDeleteTargetId = null;
   if (lastFocusedBeforeDelete instanceof HTMLElement) {
@@ -301,6 +375,7 @@ function renderApp() {
 
   if (store.activeView === "oferta") {
     renderOfertaView(store, {
+      onRetry: refreshRecords,
       onResetFilters: () => {
         store.setState({ search: "", statusFilter: "all" });
       },
@@ -311,14 +386,7 @@ function renderApp() {
     });
   } else {
     renderTableView(store, {
-      onRetry: async () => {
-        try {
-          const http = await store.loadAll();
-          showToast(`${formatHttpTag(http, 200, "OK")} · Colecciones cargadas.`, "success");
-        } catch (err) {
-          showToast(err.message || "Error al consultar la API.", "error", 5000);
-        }
-      },
+      onRetry: refreshRecords,
       onCreate: () => {
         store.startCreate();
         openEditorModal(true);
@@ -338,12 +406,12 @@ function renderApp() {
       onToggleStatus: async (id) => {
         const cfg = ENTITY_CONFIG[store.activeEntity];
         const record = store.getById(cfg.key, id);
-        if (!record || !cfg.getTogglePayload) return;
+        if (store.saving || store.loading || !record || !cfg.getTogglePayload) return;
         const payload = cfg.getTogglePayload(record);
         try {
           const { record: updated, http } = await store.toggleRecordStatus(cfg.key, id, payload.estado);
           showToast(
-            `${formatHttpTag(http, 200, "OK")} · ${cfg.singular} #${updated.id} → ${updated.estado}.`,
+            `${formatHttpTag(http, 200, "OK")} · ${cfg.recordLabel(updated, store)} · Estado ${updated.estado.toLowerCase()}.`,
             "success"
           );
         } catch (err) {
@@ -351,6 +419,7 @@ function renderApp() {
         }
       },
       onAskDelete: (id) => {
+        if (store.saving || store.loading) return;
         store.selectRecord(id);
         openDeleteModal(id);
       },
@@ -360,7 +429,19 @@ function renderApp() {
       },
     });
   }
+}
 
+async function refreshRecords() {
+  if (store.saving || store.loading) return;
+  try {
+    const http = await store.loadAll();
+    showToast(`${formatHttpTag(http, 200, "OK")} · Registros sincronizados.`, "success");
+  } catch (err) {
+    showToast(err.message || "No se pudo conectar con la API.", "error", 5000);
+  }
+}
+
+function renderEditor() {
   renderEditorPanel(store, {
     onClose: () => openEditorModal(false),
     onJump: (entityKey, id) => {
@@ -378,19 +459,20 @@ function renderApp() {
           const { record: created, http } = await store.createRecord(cfg.key, payload);
           openEditorModal(false);
           showToast(
-            `${formatHttpTag(http, 201, "Created")} · ${cfg.singular} #${created.id} guardado.`,
+            `${formatHttpTag(http, 201, "Created")} · Se guardó «${cfg.recordLabel(created, store)}».`,
             "success"
           );
         } else {
-          const { http } = await store.updateRecord(cfg.key, existingId, payload);
+          const { record: updated, http } = await store.updateRecord(cfg.key, existingId, payload);
           openEditorModal(false);
           showToast(
-            `${formatHttpTag(http, 200, "OK")} · ${cfg.singular} #${existingId} actualizado.`,
+            `${formatHttpTag(http, 200, "OK")} · Se actualizó «${cfg.recordLabel(updated, store)}».`,
             "success"
           );
         }
       } catch (err) {
         showToast(err.message || "No se pudo guardar el registro.", "error", 5000);
+        return err.fields;
       }
     },
   });
@@ -407,6 +489,7 @@ function wireEvents() {
   });
 
   const handleNew = () => {
+    if (store.saving || store.loading) return;
     if (store.activeView === "oferta") {
       store.switchEntity("cursos");
     }
@@ -424,9 +507,10 @@ function wireEvents() {
     localStorage.setItem("m3e-rail-collapsed", String(Boolean(collapsed)));
   });
 
-  const toggleTheme = () => {
+  const toggleTheme = (e) => {
     const current = document.documentElement.getAttribute("data-theme") || "light";
-    applyTheme(current === "dark" ? "light" : "dark");
+    const next = current === "dark" ? "light" : "dark";
+    runWaveTransition(e.currentTarget, () => applyTheme(next));
   };
 
   elements.btnThemeToggle?.addEventListener("click", toggleTheme);
@@ -439,8 +523,16 @@ function wireEvents() {
 
   document.querySelectorAll("[data-set-palette]").forEach((item) => {
     item.addEventListener("click", () => {
-      applyPalette(item.dataset.setPalette);
-      togglePaletteMenu(false);
+      const paletteId = item.dataset.setPalette;
+      const paletteColor = item.dataset.paletteColor;
+      runWaveTransition(
+        item,
+        () => {
+          applyPalette(paletteId);
+          togglePaletteMenu(false);
+        },
+        paletteColor
+      );
     });
   });
 
@@ -454,14 +546,7 @@ function wireEvents() {
     }
   });
 
-  elements.btnRefreshAll?.addEventListener("click", async () => {
-    try {
-      const http = await store.loadAll();
-      showToast(`${formatHttpTag(http, 200, "OK")} · Colecciones sincronizadas desde message.json.`, "success");
-    } catch (err) {
-      showToast(err.message || "No se pudo conectar con json-server.", "error", 5000);
-    }
-  });
+  elements.btnRefreshAll?.addEventListener("click", refreshRecords);
 
   elements.btnTest404?.addEventListener("click", async () => {
     openMobileSidebar(false);
@@ -491,15 +576,18 @@ function wireEvents() {
     if (e.target === elements.deleteDialogBackdrop) closeDeleteModal();
   });
   elements.btnDialogConfirm?.addEventListener("click", async () => {
-    if (!pendingDeleteTargetId) return;
+    if (!pendingDeleteTargetId || store.saving || store.loading) return;
+    elements.btnDialogConfirm.disabled = true;
     const cfg = ENTITY_CONFIG[store.activeEntity];
     const id = pendingDeleteTargetId;
+    const record = store.getById(cfg.key, id);
+    const label = record ? cfg.recordLabel(record, store) : cfg.singular;
     try {
       const { http } = await store.deleteRecord(cfg.key, id);
       closeDeleteModal();
       openEditorModal(false);
       showToast(
-        `${formatHttpTag(http, 200, "OK")} · ${cfg.singular} #${id} eliminado de message.json.`,
+        `${formatHttpTag(http, 200, "OK")} · Se eliminó «${label}».`,
         "info"
       );
     } catch (err) {
@@ -540,8 +628,8 @@ wireEvents();
 store
   .loadAll()
   .then((http) => {
-    showToast(`${formatHttpTag(http, 200, "OK")} · Datos cargados desde json-server.`, "success");
+    showToast(`${formatHttpTag(http, 200, "OK")} · Datos cargados desde la API.`, "success");
   })
   .catch(() => {
-    showToast("Sin conexión con json-server en puerto 3000.", "error", 5000);
+    showToast("Sin conexión con la API.", "error", 5000);
   });

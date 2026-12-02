@@ -1,19 +1,35 @@
 /* ==========================================================================
-   M3 Expressive Decorative Emblem (SVG verified starburst — brand badge only)
+   M3 Expressive Brand Emblem (Custom ADSO Graph Monogram)
    ========================================================================== */
 .m3e-emblem {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   color: var(--md-sys-color-primary);
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent));
   transition: transform var(--md-sys-motion-expressive-default-spatial-duration) var(--md-sys-motion-expressive-default-spatial),
-    color var(--md-sys-motion-expressive-default-effects-duration) var(--md-sys-motion-expressive-default-effects);
+    filter var(--md-sys-motion-expressive-default-effects-duration) var(--md-sys-motion-expressive-default-effects);
+}
+
+.mobile-brand .m3e-emblem {
+  width: 30px;
+  height: 30px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .rail-brand:hover .m3e-emblem {
-    transform: rotate(30deg) scale(1.06);
+    transform: rotate(-6deg) scale(1.08);
   }
+}
+
+.m3e-emblem.is-theme-pulsing {
+  animation: m3e-emblem-pop 520ms var(--md-sys-motion-expressive-fast-spatial);
+}
+
+@keyframes m3e-emblem-pop {
+  0% { transform: scale(0.86) rotate(-12deg); }
+  55% { transform: scale(1.12) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
 }
 
 /* ==========================================================================
@@ -332,26 +348,26 @@
 }
 
 .palette-dot {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-radius: var(--md-sys-shape-corner-full);
   flex-shrink: 0;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.14);
 }
 
 .m3-menu {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  min-width: 220px;
-  padding: 6px;
+  min-width: 348px;
+  padding: 8px;
   background-color: var(--md-sys-color-surface-container-low);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
   box-shadow: var(--md-sys-elevation-2);
   z-index: 40;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   transform-origin: top right;
   opacity: 1;
@@ -369,18 +385,19 @@
   position: relative;
   overflow: hidden;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 42px;
+  padding: 7px 10px;
   border: none;
   border-radius: var(--md-sys-shape-corner-medium);
   background: transparent;
   color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-body-medium-size);
-  font-weight: 500;
+  font-size: var(--md-sys-typescale-body-small-size);
+  font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-align: left;
+  white-space: nowrap;
   transition: background-color var(--md-sys-motion-expressive-fast-effects-duration) var(--md-sys-motion-expressive-fast-effects);
 }
 
@@ -601,6 +618,7 @@
   padding: 11px 9px;
   border-bottom: 1px solid var(--md-sys-color-surface-container-high);
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 .data-table tbody tr {
@@ -777,11 +795,6 @@
   color: var(--md-sys-color-on-surface);
 }
 
-.offer-section-sub {
-  font-size: var(--md-sys-typescale-body-small-size);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
 .offer-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -789,6 +802,8 @@
 }
 
 .offer-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background-color: var(--md-sys-color-surface-container-low);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
@@ -897,8 +912,11 @@
 
 .relation-chip {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
   padding: 5px 10px;
   border-radius: var(--md-sys-shape-corner-small);
   background-color: var(--md-sys-color-surface-container-low);
@@ -983,6 +1001,11 @@
   font-size: var(--md-sys-typescale-body-small-size);
   color: var(--md-sys-color-on-surface-variant);
   margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.editor-header > div {
+  min-width: 0;
 }
 
 .editor-form {
@@ -1153,7 +1176,6 @@ textarea.form-control {
 .relations-list .relation-chip {
   width: 100%;
   justify-content: space-between;
-  text-align: left;
   padding: 8px 12px;
 }
 
@@ -1362,6 +1384,7 @@ textarea.form-control {
 }
 
 .m3-dialog-desc {
+  overflow-wrap: anywhere;
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line);
   color: var(--md-sys-color-on-surface-variant);
@@ -1390,6 +1413,8 @@ textarea.form-control {
   .m3-menu {
     left: 0;
     right: auto;
+    min-width: min(334px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
     transform-origin: top left;
   }
 
@@ -1449,7 +1474,7 @@ textarea.form-control {
 
   .data-table tbody tr {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px 10px;
     padding: 12px 14px;
     border: 1px solid var(--md-sys-color-outline-variant);
