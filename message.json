@@ -28,6 +28,17 @@
       "fechaNacimiento": "2009-01-08",
       "ciudad": "Neiva",
       "estado": "Activo"
+    },
+    {
+      "nombres": "Estudiante Prueba",
+      "apellidos": "Noce Noce",
+      "documento": "1000000000",
+      "telefono": "3000000000",
+      "correo": "nocenitengoidea@gmail.com",
+      "fechaNacimiento": "2002-01-08",
+      "ciudad": "Neiva",
+      "estado": "Activo",
+      "id": "5uNDMzEZZ14"
     }
   ],
   "instructores": [
