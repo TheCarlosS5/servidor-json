@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T08:53:00-05:00",
+  "title": "Design System: SENA Gestión Académica ADSO (M3E)",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Violeta Expresivo M3E",
+        "canonical": "#562FFF",
+        "tonalRamp": ["#190066", "#2A009F", "#3E00DD", "#562FFF", "#7B61FF", "#A28EFF", "#C7BFFF", "#E4DFFF"]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface Lavanda M3",
+        "canonical": "#FCF8FF",
+        "tonalRamp": ["#1C1A25", "#312F3A", "#474553", "#787585", "#C8C4D6", "#E5E0EF", "#F0ECFB", "#FCF8FF"]
+      }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline Medium", "purpose": "Entity headings in Top App Bar (Lexend)." },
+      "title": { "displayName": "Title Large", "purpose": "Centered CRUD modal dialog header (Lexend)." },
+      "body": { "displayName": "Body Medium", "purpose": "Data rows and outlined fields (Onest)." },
+      "label": { "displayName": "Label Medium", "purpose": "Chips, badges, and table columns (Onest)." }
+    },
+    "shadows": [
+      { "name": "elevation-1", "value": "0 1px 2px rgba(0, 0, 0, 0.12), 0 1px 3px 1px rgba(0, 0, 0, 0.08)", "purpose": "Extended FAB resting elevation." },
+      { "name": "elevation-3", "value": "0 6px 16px 2px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.12)", "purpose": "Snackbars, mobile FAB, and modal sheets." }
+    ],
+    "motion": [
+      { "name": "expressive-fast-spatial", "value": "cubic-bezier(0.42, 1.67, 0.21, 0.90)", "purpose": "350ms shape morphing on buttons, chips, and press states." },
+      { "name": "expressive-default-spatial", "value": "cubic-bezier(0.38, 1.21, 0.22, 1.00)", "purpose": "500ms Navigation Rail collapse and centered modal dialog transitions." },
+      { "name": "expressive-fast-effects", "value": "cubic-bezier(0.31, 0.94, 0.34, 1.00)", "purpose": "150ms state-layer opacity and color transitions (damping 1.0, no bounce)." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "720px" },
+      { "name": "medium", "value": "960px" },
+      { "name": "expanded", "value": "1180px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "M3E Filled Button",
+      "kind": "button",
+      "refersTo": "button-filled",
+      "description": "Primary action pill that morphs to 12px medium radius on press.",
+      "html": "<button class=\"ds-m3-btn\" type=\"button\">+ Nuevo Aprendiz</button>",
+      "css": ".ds-m3-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 20px; border-radius: 9999px; border: none; background: #562FFF; color: #FFFFFF; font-family: Onest, sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: border-radius 350ms cubic-bezier(0.42, 1.67, 0.21, 0.90), transform 350ms cubic-bezier(0.42, 1.67, 0.21, 0.90); } .ds-m3-btn:active { border-radius: 12px; transform: scale(0.97); }"
+    },
+    {
+      "name": "M3E Filter Chip",
+      "kind": "chip",
+      "description": "Filter chip morphing from 8px small to full pill when selected.",
+      "html": "<button class=\"ds-m3-chip is-selected\" type=\"button\">Activos</button>",
+      "css": ".ds-m3-chip { min-height: 36px; padding: 6px 14px; border-radius: 8px; border: 1px solid #C8C4D6; background: #F6F1FF; color: #474553; font-family: Onest, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: border-radius 350ms cubic-bezier(0.42, 1.67, 0.21, 0.90); } .ds-m3-chip.is-selected { border-radius: 9999px; border-color: transparent; background: #EDDCFF; color: #4E4161; font-weight: 700; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Material 3 Expressive Académico",
+    "overview": "Sistema visual Material Design 3 Expressive con jerarquía tonal en capas, escala de formas de 10 pasos con morphing en interacción y tipografía emparejada Lexend + Onest.",
+    "keyCharacteristics": [
+      "Tres paletas HCT intercambiables en vivo y soporte de modo claro/oscuro.",
+      "Navigation Rail colapsable con Extended FAB adaptativo.",
+      "Morphing de formas en botones, chips y grupos conectados."
+    ],
+    "rules": [
+      { "name": "The Tonal Layering Rule", "body": "Separación entre regiones mediante surface-container-* y outline-variant 1px.", "section": "colors" },
+      { "name": "The Emphasized Contrast Rule", "body": "Peso enfatizado reservado a títulos, botones primarios, chips seleccionados y métricas.", "section": "typography" }
+    ],
+    "dos": ["Do respetar la separación entre curvas spatial y effects."],
+    "donts": ["Don't aplicar formas abstractas sobre contenedores de texto denso."]
+  }
+}
