@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es" data-palette="violet" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SENA · Gestión Académica ADSO (M3E)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23562FFF'%3E%3Cpath d='m23 12-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+</head>
+<body>
+  <header class="mobile-topbar">
+    <button id="btn-menu-open" class="m3-icon-btn" type="button" aria-label="Abrir navegación" aria-controls="sidebar" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
+      </svg>
+    </button>
+    <div class="mobile-brand">
+      <svg class="m3e-emblem" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="m23 12-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z" />
+      </svg>
+      <span class="brand-title">SENA · ADSO</span>
+    </div>
+    <div class="mobile-topbar-actions">
+      <button id="btn-theme-mobile" class="m3-icon-btn" type="button" aria-label="Cambiar tema claro u oscuro"></button>
+    </div>
+  </header>
+
+  <div id="sidebar-backdrop" class="scrim" aria-hidden="true"></div>
+
+  <div id="app-shell" class="app-shell">
+    <aside id="sidebar" class="nav-rail" aria-label="Entidades académicas">
+      <div class="nav-rail-top">
+        <div class="rail-header">
+          <button id="btn-rail-toggle" class="m3-icon-btn" type="button" aria-label="Contraer o expandir barra de navegación" aria-expanded="true" title="Alternar barra lateral">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
+            </svg>
+          </button>
+          <div class="rail-brand">
+            <svg class="m3e-emblem" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="m23 12-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z" />
+            </svg>
+            <div class="rail-brand-text">
+              <h1 class="brand-title">SENA · ADSO</h1>
+              <p class="brand-sub">Registro Relacional</p>
+            </div>
+          </div>
+          <button id="btn-menu-close" class="m3-icon-btn rail-close-btn" type="button" aria-label="Cerrar navegación">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="btn-rail-fab" class="m3-fab-extended" type="button" title="Crear nuevo registro">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          <span id="rail-fab-label" class="fab-label">Nuevo</span>
+        </button>
+
+        <nav id="sidebar-nav" class="rail-nav"></nav>
+      </div>
+
+      <div class="nav-rail-footer">
+        <div id="server-status" class="server-pill" title="Estado de json-server">
+          <span class="status-dot is-loading" aria-hidden="true"></span>
+          <span class="server-text">Conectando API...</span>
+        </div>
+        <div class="nav-rail-actions">
+          <button id="btn-refresh-all" class="m3-btn m3-btn-tonal rail-sync-btn" type="button" title="Sincronizar message.json (GET 200)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+            </svg>
+            <span class="sync-label">Sincronizar</span>
+          </button>
+          <button id="btn-test-404" class="m3-btn m3-btn-outlined rail-sync-btn" type="button" title="Simular consulta a ID inexistente para capturar HTTP 404 Not Found">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M11 15h2v2h-2v-2zm0-8h2v6h-2V7zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z" />
+            </svg>
+            <span class="sync-label">Probar 404</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace" id="main-workspace">
+      <header class="top-app-bar">
+        <div class="title-block">
+          <h2 id="entity-title" class="workspace-title">Cargando...</h2>
+          <p id="entity-description" class="workspace-desc"></p>
+        </div>
+
+        <div class="top-bar-controls">
+          <div class="m3-search-bar">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              </svg>
+            </span>
+            <label for="search-input" class="sr-only">Buscar registros</label>
+            <input id="search-input" class="search-input" type="search" placeholder="Buscar..." autocomplete="off" />
+            <button id="btn-clear-search" class="m3-icon-btn-sm" type="button" aria-label="Limpiar búsqueda" hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="palette-dropdown" id="palette-dropdown">
+            <button
+              id="btn-palette-menu"
+              class="m3-menu-trigger"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="palette-menu"
+            >
+              <span id="palette-active-dot" class="palette-dot" style="background-color: #562FFF" aria-hidden="true"></span>
+              <span id="palette-active-label">Violeta M3E</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7 10l5 5 5-5z" />
+              </svg>
+            </button>
+            <div id="palette-menu" class="m3-menu" role="menu" aria-labelledby="btn-palette-menu" hidden>
+              <button type="button" class="m3-menu-item is-active" role="menuitemradio" aria-checked="true" data-set-palette="violet" data-palette-name="Violeta M3E" data-palette-color="#562FFF">
+                <span class="palette-dot" style="background-color: #562FFF" aria-hidden="true"></span>
+                <span class="m3-menu-label">Violeta M3E</span>
+                <span class="m3-menu-check" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="sena" data-palette-name="Esmeralda SENA" data-palette-color="#006D38">
+                <span class="palette-dot" style="background-color: #006D38" aria-hidden="true"></span>
+                <span class="m3-menu-label">Esmeralda SENA</span>
+                <span class="m3-menu-check" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="coral" data-palette-name="Coral Expressive" data-palette-color="#934933">
+                <span class="palette-dot" style="background-color: #934933" aria-hidden="true"></span>
+                <span class="m3-menu-label">Coral Expressive</span>
+                <span class="m3-menu-check" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-theme-toggle" class="m3-icon-btn m3-icon-btn-tonal" type="button" aria-label="Alternar modo claro y oscuro" title="Cambiar modo claro/oscuro"></button>
+        </div>
+      </header>
+
+      <div id="filter-chips" class="filter-chip-bar" role="group" aria-label="Filtrar por estado"></div>
+
+      <div id="http-alert-region" hidden></div>
+
+      <section class="content-pane" aria-label="Resumen y listado de registros">
+        <div id="metrics-strip" class="metrics-bento"></div>
+        <div id="table-container" class="table-scroll"></div>
+      </section>
+    </main>
+  </div>
+
+  <button id="btn-mobile-fab" class="m3-fab-mobile" type="button" aria-label="Crear nuevo registro">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+    </svg>
+  </button>
+
+  <!-- Centered M3E CRUD Modal -->
+  <div id="editor-modal-backdrop" class="m3-modal-scrim" hidden>
+    <div id="editor-panel" class="m3-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="editor-modal-title"></div>
+  </div>
+
+  <!-- Centered M3E Delete Alert Dialog -->
+  <div id="delete-dialog-backdrop" class="m3-dialog-scrim" hidden>
+    <div id="delete-dialog" class="m3-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-desc">
+      <h3 id="delete-dialog-title" class="m3-dialog-title">Confirmar eliminación</h3>
+      <p id="delete-dialog-desc" class="m3-dialog-desc"></p>
+      <div class="m3-dialog-actions">
+        <button id="btn-dialog-cancel" type="button" class="m3-btn m3-btn-outlined">Cancelar</button>
+        <button id="btn-dialog-confirm" type="button" class="m3-btn m3-btn-danger-filled">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-region" class="snackbar-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
