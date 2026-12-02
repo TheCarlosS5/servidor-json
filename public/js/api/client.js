@@ -12,13 +12,14 @@ const DEFAULT_STATUS_TEXT = {
 };
 
 export class HttpError extends Error {
-  constructor({ status, statusText, method, url, message }) {
+  constructor({ status, statusText, method, url, message, fields }) {
     super(message);
     this.name = "HttpError";
     this.status = status;
     this.statusText = statusText;
     this.method = method;
     this.url = url;
+    this.fields = fields;
   }
 }
 
@@ -36,20 +37,15 @@ async function request(path, options = {}) {
   const statusText = response.statusText || DEFAULT_STATUS_TEXT[response.status] || "";
 
   if (!response.ok) {
-    let bodySnippet = "";
-    try {
-      const text = await response.text();
-      if (text) bodySnippet = text.slice(0, 120);
-    } catch {
-      // Ignore response read failure
-    }
-    const baseMsg = `HTTP ${response.status}${statusText ? ` ${statusText}` : ""}`;
+    const problem = await response.json().catch(() => null);
+    const reason = typeof problem?.message === "string" ? " · " + problem.message : "";
     throw new HttpError({
       status: response.status,
       statusText,
       method,
-      url: `/${path}`,
-      message: bodySnippet ? `${baseMsg}: ${bodySnippet}` : baseMsg,
+      url: "/" + path,
+      message: "HTTP " + response.status + " " + statusText + reason,
+      fields: problem?.fields,
     });
   }
 

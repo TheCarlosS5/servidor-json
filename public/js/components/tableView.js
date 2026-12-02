@@ -28,7 +28,7 @@ export function renderTableView(store, handlers) {
     container.innerHTML = `
       <div class="state-box">
         <p class="state-title">No fue posible cargar ${escapeHtml(store.activeEntity)}</p>
-        <p class="state-text">${escapeHtml(store.error)}. Verifica que json-server esté corriendo con message.json.</p>
+        <p class="state-text">${escapeHtml(store.error)} Inicia la API con npm start y vuelve a sincronizar.</p>
         <button type="button" id="btn-retry-load" class="m3-btn m3-btn-filled">Reintentar conexión</button>
       </div>
     `;
@@ -52,12 +52,9 @@ export function renderTableView(store, handlers) {
     filtered = [...filtered].sort((a, b) => {
       const av = colCfg?.sortValue ? colCfg.sortValue(a, store) : (a[key] ?? "");
       const bv = colCfg?.sortValue ? colCfg.sortValue(b, store) : (b[key] ?? "");
-      const numA = Number(av);
-      const numB = Number(bv);
-      const cmp =
-        !Number.isNaN(numA) && !Number.isNaN(numB) && String(av) !== "" && String(bv) !== ""
-          ? numA - numB
-          : String(av).localeCompare(String(bv), "es", { sensitivity: "base" });
+      const cmp = typeof av === "number" && typeof bv === "number"
+        ? av - bv
+        : String(av).localeCompare(String(bv), "es", { sensitivity: "base", numeric: true });
       return dir === "asc" ? cmp : -cmp;
     });
   }
@@ -66,7 +63,6 @@ export function renderTableView(store, handlers) {
     container.innerHTML = `
       <div class="state-box">
         <p class="state-title">Aún no hay ${escapeHtml(cfg.label.toLowerCase())} registrados</p>
-        <p class="state-text">Crea el primer registro para empezar a relacionarlo con las demás tablas de message.json.</p>
         <button type="button" id="btn-empty-create" class="m3-btn m3-btn-filled">+ ${escapeHtml(cfg.createLabel)}</button>
       </div>
     `;
@@ -106,16 +102,17 @@ export function renderTableView(store, handlers) {
     .map((item) => {
       const selected = store.mode !== "create" && String(store.selectedId) === String(item.id);
       const extraClass = cfg.rowClass ? cfg.rowClass(item, store) : "";
+      const recordLabel = escapeHtml(cfg.recordLabel(item, store));
       const cells = cfg.columns.map((col) => `<td>${col.render(item, store)}</td>`).join("");
       return `
         <tr data-row-id="${escapeHtml(item.id)}" class="${selected ? "is-selected" : ""} ${extraClass}">
           ${cells}
           <td>
             <div class="row-actions">
-              <button type="button" class="m3-icon-btn-sm" data-edit-id="${escapeHtml(item.id)}" aria-label="Editar ${escapeHtml(cfg.singular)} #${escapeHtml(item.id)}" title="Editar">
+              <button type="button" class="m3-icon-btn-sm" data-edit-id="${escapeHtml(item.id)}" aria-label="Editar ${escapeHtml(cfg.singular.toLowerCase())}: ${recordLabel}" title="Editar">
                 ${icons.edit}
               </button>
-              <button type="button" class="m3-icon-btn-sm" data-delete-id="${escapeHtml(item.id)}" aria-label="Eliminar ${escapeHtml(cfg.singular)} #${escapeHtml(item.id)}" title="Eliminar">
+              <button type="button" class="m3-icon-btn-sm" data-delete-id="${escapeHtml(item.id)}" aria-label="Eliminar ${escapeHtml(cfg.singular.toLowerCase())}: ${recordLabel}" title="Eliminar">
                 ${icons.trash}
               </button>
             </div>

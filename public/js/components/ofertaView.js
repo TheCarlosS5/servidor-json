@@ -1,11 +1,22 @@
-import { escapeHtml, normalizeText } from "../utils/formatters.js";
+import { escapeHtml, fullName, normalizeText } from "../utils/formatters.js";
 
 export function renderOfertaView(store, handlers) {
   const container = document.getElementById("table-container");
   if (!container) return;
 
   if (store.loading) {
-    container.innerHTML = `<div class="state-box"><p class="state-text">Consultando oferta académica desde el servidor REST...</p></div>`;
+    container.innerHTML = `<div class="state-box"><p class="state-text">Cargando oferta académica…</p></div>`;
+    return;
+  }
+
+  if (store.error) {
+    container.innerHTML = `
+      <div class="state-box">
+        <p class="state-title">No se pudo cargar la oferta académica</p>
+        <button type="button" id="btn-retry-offer" class="m3-btn m3-btn-filled">Reintentar conexión</button>
+      </div>
+    `;
+    container.querySelector("#btn-retry-offer")?.addEventListener("click", handlers.onRetry);
     return;
   }
 
@@ -24,14 +35,14 @@ export function renderOfertaView(store, handlers) {
     .filter((c) => {
       if (!query) return true;
       const inst = store.getInstructorForCurso(c);
-      const instName = inst ? `${inst.nombres} ${inst.apellidos}` : "";
+      const instName = fullName(inst);
       return normalizeText(`${c.nombre} ${c.descripcion} ${c.horas} ${instName}`).includes(query);
     });
 
   const showProgramas = filter === "all" || filter === "programas";
   const showCursos = filter === "all" || filter === "cursos";
 
-  if ((showProgramas && programasDisponibles.length === 0) && (showCursos && cursosDisponibles.length === 0)) {
+  if ((!showProgramas || programasDisponibles.length === 0) && (!showCursos || cursosDisponibles.length === 0)) {
     container.innerHTML = `
       <div class="state-box">
         <p class="state-title">Sin coincidencias en la oferta académica</p>
@@ -47,10 +58,7 @@ export function renderOfertaView(store, handlers) {
     ? `
       <section class="offer-section" aria-label="Programas de formación vigentes">
         <header class="offer-section-head">
-          <div>
-            <h3 class="offer-section-title">Programas vigentes</h3>
-            <p class="offer-section-sub">Colección <code>GET /programas</code> con duración en meses</p>
-          </div>
+          <h3 class="offer-section-title">Programas vigentes</h3>
           <span class="badge badge-success tabular">${programasDisponibles.length} disponibles</span>
         </header>
         <div class="offer-grid">
@@ -81,21 +89,17 @@ export function renderOfertaView(store, handlers) {
     ? `
       <section class="offer-section" aria-label="Cursos disponibles">
         <header class="offer-section-head">
-          <div>
-            <h3 class="offer-section-title">Cursos disponibles</h3>
-            <p class="offer-section-sub">Colección <code>GET /cursos</code> con intensidad horaria</p>
-          </div>
+          <h3 class="offer-section-title">Cursos disponibles</h3>
           <span class="badge badge-success tabular">${cursosDisponibles.length} disponibles</span>
         </header>
         <div class="offer-grid">
           ${cursosDisponibles
             .map((c) => {
               const inst = store.getInstructorForCurso(c);
-              const instName = inst ? `${inst.nombres} ${inst.apellidos}` : `Instructor #${c.instructorId}`;
+              const instName = fullName(inst) || "Instructor no encontrado";
               return `
                 <article class="offer-card" data-jump-entity="cursos" data-jump-id="${escapeHtml(c.id)}" tabindex="0" role="button" aria-label="Ver curso ${escapeHtml(c.nombre)}">
                   <div class="offer-card-top">
-                    <span class="badge badge-neutral">Curso #${escapeHtml(c.id)}</span>
                     <span class="badge badge-success">${escapeHtml(c.estado)}</span>
                   </div>
                   <h4 class="offer-card-title">${escapeHtml(c.nombre)}</h4>

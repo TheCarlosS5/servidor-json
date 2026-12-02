@@ -1,3 +1,7 @@
+export function fullName(person) {
+  return person ? person.nombres + " " + person.apellidos : "";
+}
+
 export function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -26,18 +30,4 @@ export function formatNota(nota) {
   const num = Number(nota);
   if (Number.isNaN(num)) return "—";
   return num.toFixed(1);
-}
-
-export function parseTypedValue(raw, type) {
-  if (type === "boolean") {
-    return raw === true || raw === "true";
-  }
-  if (type === "number") {
-    return Number(raw);
-  }
-  if (type === "fk") {
-    const trimmed = String(raw).trim();
-    return /^\d+$/.test(trimmed) ? Number(trimmed) : trimmed;
-  }
-  return String(raw ?? "").trim();
 }

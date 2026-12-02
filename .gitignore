@@ -9,3 +9,7 @@ Thumbs.db
 
 # Archivos locales opcionales del entorno
 .env
+
+# Recuperación local de datos y escrituras temporales
+/data-recovery.local.json
+/message.json.*.tmp

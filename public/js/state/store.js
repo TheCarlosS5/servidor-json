@@ -1,13 +1,7 @@
 import { apiClient, HttpError } from "../api/client.js";
+import { ENTITY_KEYS, getDependencies } from "../config/schema.js";
 
-export const ENTITY_KEYS = [
-  "programas",
-  "aprendices",
-  "instructores",
-  "cursos",
-  "matriculas",
-  "calificaciones",
-];
+export { ENTITY_KEYS };
 
 class AcademicStore {
   constructor() {
@@ -72,7 +66,7 @@ class AcademicStore {
     } catch (err) {
       this.loading = false;
       this.serverOnline = false;
-      this.error = err.message || "No se pudo conectar con json-server.";
+      this.error = err.message || "No se pudo conectar con la API.";
       if (err instanceof HttpError) {
         this.lastHttp = { status: err.status, statusText: err.statusText, method: err.method, url: err.url };
       }
@@ -237,7 +231,7 @@ class AcademicStore {
         this.httpAlert = {
           code: err.status,
           title: `Error ${err.status} ${http.statusText} capturado sin bloquear la app`,
-          detail: `Se consultó ${http.method} ${http.url} y json-server respondió ${err.status} ${http.statusText}. La interfaz manejó la excepción de forma segura y los datos permanecen intactos.`,
+          detail: `Se consultó ${http.method} ${http.url} y la API respondió ${err.status} ${http.statusText}. La interfaz manejó la excepción de forma segura y los datos permanecen intactos.`,
         };
         this.notify();
         return http;
@@ -285,20 +279,8 @@ class AcademicStore {
   }
 
   getDependencyCount(entityKey, id) {
-    const key = String(id);
-    if (entityKey === "instructores") {
-      return this.data.cursos.filter((c) => String(c.instructorId) === key).length;
-    }
-    if (entityKey === "aprendices") {
-      return this.data.matriculas.filter((m) => String(m.aprendizId) === key).length;
-    }
-    if (entityKey === "cursos") {
-      return this.data.matriculas.filter((m) => String(m.cursoId) === key).length;
-    }
-    if (entityKey === "matriculas") {
-      return this.data.calificaciones.filter((c) => String(c.matriculaId) === key).length;
-    }
-    return 0;
+    return Object.values(getDependencies(this.data, entityKey, id))
+      .reduce((count, rows) => count + rows.length, 0);
   }
 }
 

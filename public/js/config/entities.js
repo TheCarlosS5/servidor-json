@@ -1,4 +1,5 @@
-import { escapeHtml, formatDate, formatNota } from "../utils/formatters.js";
+import { RECORD_FIELDS } from "./schema.js";
+import { escapeHtml, formatDate, formatNota, fullName } from "../utils/formatters.js";
 import { icons } from "../utils/icons.js";
 
 function renderStatusBadge(label, variant) {
@@ -18,9 +19,21 @@ function renderMeter(value, max, label, tone = "success") {
   `;
 }
 
+export function getMatriculaLabel(matricula, store) {
+  if (!matricula) return "Matrícula no encontrada";
+  const apprentice = store.getAprendizForMatricula(matricula);
+  const course = store.getCursoForMatricula(matricula);
+  return `${fullName(apprentice) || "Aprendiz no encontrado"} · ${course?.nombre ?? "Curso no encontrado"}`;
+}
+
+function getCalificacionLabel(item, store) {
+  return getMatriculaLabel(store.getMatriculaForCalificacion(item), store);
+}
+
 export const ENTITY_CONFIG = {
   programas: {
     key: "programas",
+    recordLabel: (item) => item.nombre,
     label: "Programas",
     singular: "Programa",
     color: "var(--entity-programas)",
@@ -52,7 +65,7 @@ export const ENTITY_CONFIG = {
         key: "codigo",
         label: "Código",
         sortable: true,
-        render: (item) => `<span class="cell-primary tabular">${escapeHtml(item.codigo)}</span><span class="cell-secondary tabular">ID #${escapeHtml(item.id)}</span>`,
+        render: (item) => `<span class="cell-primary tabular">${escapeHtml(item.codigo)}</span>`,
       },
       {
         key: "nombre",
@@ -82,39 +95,13 @@ export const ENTITY_CONFIG = {
             : renderStatusBadge("Inactivo", "neutral"),
       },
     ],
-    fields: [
-      { name: "nombre", label: "Nombre del programa", type: "text", required: true, minLength: 4, span: 2, placeholder: "Ej. Análisis y Desarrollo de Software" },
-      { name: "codigo", label: "Código", type: "text", required: true, minLength: 2, unique: true, uniqueMessage: "Ya existe un programa registrado con este código.", placeholder: "Ej. ADSO" },
-      {
-        name: "nivel",
-        label: "Nivel de formación",
-        type: "select",
-        required: true,
-        options: [
-          { value: "Tecnólogo", label: "Tecnólogo" },
-          { value: "Técnico", label: "Técnico" },
-          { value: "Especialización", label: "Especialización" },
-          { value: "Curso Corto", label: "Curso Corto" },
-        ],
-      },
-      { name: "duracion", label: "Duración (meses)", type: "number", required: true, min: 1, max: 48, placeholder: "24" },
-      {
-        name: "estado",
-        label: "Estado del programa",
-        type: "boolean",
-        required: true,
-        defaultValue: true,
-        options: [
-          { value: "true", label: "Activo" },
-          { value: "false", label: "Inactivo" },
-        ],
-      },
-    ],
+    fields: RECORD_FIELDS.programas,
     getRelations: () => [],
   },
 
   aprendices: {
     key: "aprendices",
+    recordLabel: fullName,
     label: "Aprendices",
     singular: "Aprendiz",
     color: "var(--entity-aprendices)",
@@ -148,7 +135,7 @@ export const ENTITY_CONFIG = {
         key: "documento",
         label: "Documento",
         sortable: true,
-        render: (item) => `<span class="cell-primary tabular">${escapeHtml(item.documento)}</span><span class="cell-secondary tabular">ID #${escapeHtml(item.id)}</span>`,
+        render: (item) => `<span class="cell-primary tabular">${escapeHtml(item.documento)}</span>`,
       },
       {
         key: "nombres",
@@ -175,7 +162,7 @@ export const ENTITY_CONFIG = {
       },
       {
         key: "estado",
-        label: "Estado (PATCH)",
+        label: "Estado",
         sortable: true,
         render: (item) => {
           const isActivo = item.estado === "Activo";
@@ -186,7 +173,7 @@ export const ENTITY_CONFIG = {
               type="button"
               class="badge badge-toggle ${isActivo ? "badge-success" : "badge-neutral"}"
               data-toggle-id="${escapeHtml(item.id)}"
-              title="Alternar a ${next} (PATCH /aprendices/${escapeHtml(item.id)})"
+              title="Cambiar estado a ${next}"
               aria-label="Alternar estado de ${escapeHtml(item.nombres)} ${escapeHtml(item.apellidos)} a ${next}"
             >
               <span>${escapeHtml(label)}</span>
@@ -197,27 +184,7 @@ export const ENTITY_CONFIG = {
       },
     ],
     getTogglePayload: (item) => ({ estado: item.estado === "Activo" ? "Inactivo" : "Activo" }),
-    fields: [
-      { name: "nombres", label: "Nombres", type: "text", required: true, minLength: 2, placeholder: "Juan David" },
-      { name: "apellidos", label: "Apellidos", type: "text", required: true, minLength: 2, placeholder: "Pérez López" },
-      { name: "documento", label: "Documento", type: "text", required: true, minLength: 5, unique: true, uniqueMessage: "Ya existe un aprendiz registrado con este número de documento.", placeholder: "1001234567" },
-      { name: "telefono", label: "Teléfono", type: "text", required: true, minLength: 7, placeholder: "3001234567" },
-      { name: "correo", label: "Correo electrónico", type: "email", required: true, span: 2, placeholder: "aprendiz@example.com" },
-      { name: "fechaNacimiento", label: "Fecha de nacimiento", type: "date", required: true },
-      { name: "ciudad", label: "Ciudad", type: "text", required: true, minLength: 2, placeholder: "Neiva" },
-      {
-        name: "estado",
-        label: "Estado académico",
-        type: "radio",
-        required: true,
-        span: 2,
-        defaultValue: "Activo",
-        options: [
-          { value: "Activo", label: "Activo" },
-          { value: "Inactivo", label: "Inactivo" },
-        ],
-      },
-    ],
+    fields: RECORD_FIELDS.aprendices,
     getRelations: (item, store) => {
       const matriculas = store.getMatriculasByAprendiz(item.id);
       return matriculas.map((m) => {
@@ -227,7 +194,7 @@ export const ENTITY_CONFIG = {
         return {
           entity: "matriculas",
           id: m.id,
-          label: `${curso ? curso.nombre : `Curso #${m.cursoId}`} (${m.estado}${notaTxt})`,
+          label: `${curso?.nombre ?? "Curso no encontrado"} (${m.estado}${notaTxt})`,
         };
       });
     },
@@ -235,6 +202,7 @@ export const ENTITY_CONFIG = {
 
   instructores: {
     key: "instructores",
+    recordLabel: fullName,
     label: "Instructores",
     singular: "Instructor",
     color: "var(--entity-instructores)",
@@ -265,7 +233,7 @@ export const ENTITY_CONFIG = {
         key: "documento",
         label: "Documento",
         sortable: true,
-        render: (item) => `<span class="cell-primary tabular">${escapeHtml(item.documento)}</span><span class="cell-secondary tabular">ID #${escapeHtml(item.id)}</span>`,
+        render: (item) => `<span class="cell-primary tabular">${escapeHtml(item.documento)}</span>`,
       },
       {
         key: "nombres",
@@ -299,25 +267,7 @@ export const ENTITY_CONFIG = {
             : renderStatusBadge("Inactivo", "neutral"),
       },
     ],
-    fields: [
-      { name: "nombres", label: "Nombres", type: "text", required: true, minLength: 2, placeholder: "Carlos" },
-      { name: "apellidos", label: "Apellidos", type: "text", required: true, minLength: 2, placeholder: "Ramírez" },
-      { name: "documento", label: "Documento", type: "text", required: true, minLength: 5, unique: true, uniqueMessage: "Ya existe un instructor registrado con este número de documento.", placeholder: "12345678" },
-      { name: "especialidad", label: "Especialidad", type: "text", required: true, minLength: 3, placeholder: "Desarrollo de Software" },
-      { name: "correo", label: "Correo institucional", type: "email", required: true, span: 2, placeholder: "instructor@example.com" },
-      {
-        name: "estado",
-        label: "Disponibilidad",
-        type: "boolean",
-        required: true,
-        span: 2,
-        defaultValue: true,
-        options: [
-          { value: "true", label: "Activo" },
-          { value: "false", label: "Inactivo" },
-        ],
-      },
-    ],
+    fields: RECORD_FIELDS.instructores,
     getRelations: (item, store) =>
       store.getCursosByInstructor(item.id).map((curso) => ({
         entity: "cursos",
@@ -328,6 +278,7 @@ export const ENTITY_CONFIG = {
 
   cursos: {
     key: "cursos",
+    recordLabel: (item) => item.nombre,
     label: "Cursos",
     singular: "Curso",
     color: "var(--entity-cursos)",
@@ -371,12 +322,12 @@ export const ENTITY_CONFIG = {
         sortable: true,
         sortValue: (item, store) => {
           const inst = store.getInstructorForCurso(item);
-          return inst ? `${inst.nombres} ${inst.apellidos}` : String(item.instructorId);
+          return fullName(inst);
         },
         render: (item, store) => {
           const inst = store.getInstructorForCurso(item);
           if (!inst) {
-            return `<span class="badge badge-warning">Sin asignar (#${escapeHtml(item.instructorId)})</span>`;
+            return renderStatusBadge("Instructor no encontrado", "warning");
           }
           return `<button type="button" class="relation-chip" data-jump-entity="instructores" data-jump-id="${escapeHtml(inst.id)}">${escapeHtml(`${inst.nombres} ${inst.apellidos}`)}</button>`;
         },
@@ -397,36 +348,7 @@ export const ENTITY_CONFIG = {
         },
       },
     ],
-    fields: [
-      { name: "nombre", label: "Nombre del curso", type: "text", required: true, minLength: 3, span: 2, placeholder: "Fundamentos de Java" },
-      { name: "horas", label: "Intensidad horaria", type: "number", required: true, min: 4, max: 500, placeholder: "60" },
-      {
-        name: "estado",
-        label: "Estado del curso",
-        type: "select",
-        required: true,
-        defaultValue: "Disponible",
-        options: [
-          { value: "Disponible", label: "Disponible" },
-          { value: "En curso", label: "En curso" },
-          { value: "Cerrado", label: "Cerrado" },
-        ],
-      },
-      {
-        name: "instructorId",
-        label: "Instructor responsable",
-        type: "fk",
-        targetEntity: "instructores",
-        required: true,
-        span: 2,
-        getOptions: (store) =>
-          store.data.instructores.map((i) => ({
-            value: String(i.id),
-            label: `${i.nombres} ${i.apellidos} — ${i.especialidad}`,
-          })),
-      },
-      { name: "descripcion", label: "Descripción", type: "textarea", required: true, minLength: 6, span: 2, placeholder: "Objetivo y alcance del curso..." },
-    ],
+    fields: RECORD_FIELDS.cursos,
     getRelations: (item, store) => {
       const links = [];
       const inst = store.getInstructorForCurso(item);
@@ -442,7 +364,7 @@ export const ENTITY_CONFIG = {
         links.push({
           entity: "matriculas",
           id: m.id,
-          label: `Matrícula #${m.id}: ${apr ? `${apr.nombres} ${apr.apellidos}` : `Aprendiz #${m.aprendizId}`}`,
+          label: `${fullName(apr) || "Aprendiz no encontrado"} · ${m.estado}`,
         });
       });
       return links;
@@ -451,6 +373,7 @@ export const ENTITY_CONFIG = {
 
   matriculas: {
     key: "matriculas",
+    recordLabel: getMatriculaLabel,
     label: "Matrículas",
     singular: "Matrícula",
     color: "var(--entity-matriculas)",
@@ -467,7 +390,7 @@ export const ENTITY_CONFIG = {
     searchText: (item, store) => {
       const apr = store.getAprendizForMatricula(item);
       const cur = store.getCursoForMatricula(item);
-      return `${item.id} ${item.fechaMatricula} ${item.estado} ${apr ? `${apr.nombres} ${apr.apellidos} ${apr.documento}` : ""} ${cur ? cur.nombre : ""}`;
+      return `${item.id} ${item.fechaMatricula} ${formatDate(item.fechaMatricula)} ${item.estado} ${fullName(apr)} ${apr?.documento ?? ""} ${cur?.nombre ?? ""}`;
     },
     getMetrics: (items, store) => {
       const activas = items.filter((m) => m.estado === "Matriculado").length;
@@ -482,23 +405,15 @@ export const ENTITY_CONFIG = {
     },
     columns: [
       {
-        key: "id",
-        label: "Matrícula",
-        sortable: true,
-        render: (item) => `<span class="cell-primary tabular">#${escapeHtml(item.id)}</span>`,
-      },
-      {
         key: "aprendizId",
         label: "Aprendiz",
         sortable: true,
-        sortValue: (item, store) => {
-          const apr = store.getAprendizForMatricula(item);
-          return apr ? `${apr.nombres} ${apr.apellidos}` : String(item.aprendizId);
-        },
+        sortValue: (item, store) => fullName(store.getAprendizForMatricula(item)),
         render: (item, store) => {
           const apr = store.getAprendizForMatricula(item);
-          if (!apr) return `<span class="badge badge-warning">Aprendiz #${escapeHtml(item.aprendizId)}</span>`;
-          return `<button type="button" class="relation-chip" data-jump-entity="aprendices" data-jump-id="${escapeHtml(apr.id)}">${escapeHtml(`${apr.nombres} ${apr.apellidos}`)}</button>`;
+          if (!apr) return renderStatusBadge("Aprendiz no encontrado", "warning");
+          return `<button type="button" class="relation-chip" data-jump-entity="aprendices" data-jump-id="${escapeHtml(apr.id)}">${escapeHtml(fullName(apr))}</button>
+            <span class="cell-secondary tabular">Doc. ${escapeHtml(apr.documento)}</span>`;
         },
       },
       {
@@ -507,11 +422,11 @@ export const ENTITY_CONFIG = {
         sortable: true,
         sortValue: (item, store) => {
           const cur = store.getCursoForMatricula(item);
-          return cur ? cur.nombre : String(item.cursoId);
+          return cur?.nombre ?? "";
         },
         render: (item, store) => {
           const cur = store.getCursoForMatricula(item);
-          if (!cur) return `<span class="badge badge-warning">Curso #${escapeHtml(item.cursoId)}</span>`;
+          if (!cur) return renderStatusBadge("Curso no encontrado", "warning");
           return `<button type="button" class="relation-chip" data-jump-entity="cursos" data-jump-id="${escapeHtml(cur.id)}">${escapeHtml(cur.nombre)}</button>`;
         },
       },
@@ -532,53 +447,7 @@ export const ENTITY_CONFIG = {
         },
       },
     ],
-    fields: [
-      {
-        name: "aprendizId",
-        label: "Aprendiz",
-        type: "fk",
-        targetEntity: "aprendices",
-        required: true,
-        span: 2,
-        getOptions: (store) =>
-          store.data.aprendices.map((a) => ({
-            value: String(a.id),
-            label: `${a.nombres} ${a.apellidos} (${a.documento})`,
-          })),
-      },
-      {
-        name: "cursoId",
-        label: "Curso",
-        type: "fk",
-        targetEntity: "cursos",
-        required: true,
-        span: 2,
-        getOptions: (store) =>
-          store.data.cursos.map((c) => ({
-            value: String(c.id),
-            label: `${c.nombre} (${c.horas}h)`,
-          })),
-      },
-      {
-        name: "fechaMatricula",
-        label: "Fecha de matrícula",
-        type: "date",
-        required: true,
-        defaultValue: () => new Date().toISOString().slice(0, 10),
-      },
-      {
-        name: "estado",
-        label: "Estado de matrícula",
-        type: "select",
-        required: true,
-        defaultValue: "Matriculado",
-        options: [
-          { value: "Matriculado", label: "Matriculado" },
-          { value: "Finalizado", label: "Finalizado" },
-          { value: "Retirado", label: "Retirado" },
-        ],
-      },
-    ],
+    fields: RECORD_FIELDS.matriculas,
     getRelations: (item, store) => {
       const links = [];
       const apr = store.getAprendizForMatricula(item);
@@ -593,6 +462,7 @@ export const ENTITY_CONFIG = {
 
   calificaciones: {
     key: "calificaciones",
+    recordLabel: getCalificacionLabel,
     label: "Calificaciones",
     singular: "Calificación",
     color: "var(--entity-calificaciones)",
@@ -613,7 +483,7 @@ export const ENTITY_CONFIG = {
       const mat = store.getMatriculaForCalificacion(item);
       const apr = mat ? store.getAprendizForMatricula(mat) : null;
       const cur = mat ? store.getCursoForMatricula(mat) : null;
-      return `${item.id} ${item.nota} ${item.observacion} ${item.fecha} ${apr ? `${apr.nombres} ${apr.apellidos}` : ""} ${cur ? cur.nombre : ""}`;
+      return `${item.id} ${item.matriculaId} ${item.nota} ${formatNota(item.nota)} ${item.observacion} ${item.fecha} ${formatDate(item.fecha)} ${fullName(apr)} ${apr?.documento ?? ""} ${cur?.nombre ?? ""}`;
     },
     getMetrics: (items) => {
       const notas = items.map((c) => Number(c.nota)).filter((n) => !Number.isNaN(n));
@@ -631,25 +501,18 @@ export const ENTITY_CONFIG = {
     columns: [
       {
         key: "matriculaId",
-        label: "Matrícula",
-        sortable: true,
-        render: (item, store) => {
-          const mat = store.getMatriculaForCalificacion(item);
-          if (!mat) return `<span class="badge badge-warning">Matrícula #${escapeHtml(item.matriculaId)}</span>`;
-          return `<button type="button" class="relation-chip tabular" data-jump-entity="matriculas" data-jump-id="${escapeHtml(mat.id)}">Matrícula #${escapeHtml(mat.id)}</button>`;
-        },
-      },
-      {
-        key: "contexto",
         label: "Aprendiz y curso",
-        sortable: false,
+        sortable: true,
+        sortValue: getCalificacionLabel,
         render: (item, store) => {
           const mat = store.getMatriculaForCalificacion(item);
-          const apr = mat ? store.getAprendizForMatricula(mat) : null;
-          const cur = mat ? store.getCursoForMatricula(mat) : null;
-          const aprLabel = apr ? `${apr.nombres} ${apr.apellidos}` : "Aprendiz desconocido";
-          const curLabel = cur ? cur.nombre : "Curso desconocido";
-          return `<span class="cell-primary">${escapeHtml(aprLabel)}</span><span class="cell-secondary">${escapeHtml(curLabel)}</span>`;
+          if (!mat) return renderStatusBadge("Matrícula no encontrada", "warning");
+          const apprentice = store.getAprendizForMatricula(mat);
+          const course = store.getCursoForMatricula(mat);
+          const name = escapeHtml(fullName(apprentice) || "Aprendiz no encontrado");
+          const courseName = escapeHtml(course?.nombre ?? "Curso no encontrado");
+          return `<button type="button" class="relation-chip" data-jump-entity="matriculas" data-jump-id="${escapeHtml(mat.id)}" aria-label="Ver matrícula de ${name} en ${courseName}">${name}</button>
+            <span class="cell-secondary">${courseName}</span>`;
         },
       },
       {
@@ -679,59 +542,12 @@ export const ENTITY_CONFIG = {
         render: (item) => `<span class="tabular">${escapeHtml(formatDate(item.fecha))}</span>`,
       },
     ],
-    fields: [
-      {
-        name: "matriculaId",
-        label: "Matrícula asociada",
-        type: "fk",
-        targetEntity: "matriculas",
-        required: true,
-        span: 2,
-        getOptions: (store) =>
-          store.data.matriculas.map((m) => {
-            const apr = store.getAprendizForMatricula(m);
-            const cur = store.getCursoForMatricula(m);
-            const aprName = apr ? `${apr.nombres} ${apr.apellidos}` : `Aprendiz #${m.aprendizId}`;
-            const curName = cur ? cur.nombre : `Curso #${m.cursoId}`;
-            return {
-              value: String(m.id),
-              label: `#${m.id} · ${aprName} — ${curName}`,
-            };
-          }),
-      },
-      {
-        name: "nota",
-        label: "Nota (0.0 a 5.0)",
-        type: "number",
-        required: true,
-        min: 0,
-        max: 5,
-        step: "0.1",
-        help: "Se aprueba desde 3.0 en adelante.",
-        placeholder: "4.5",
-      },
-      {
-        name: "fecha",
-        label: "Fecha de evaluación",
-        type: "date",
-        required: true,
-        defaultValue: () => new Date().toISOString().slice(0, 10),
-      },
-      {
-        name: "observacion",
-        label: "Observación docente",
-        type: "textarea",
-        required: true,
-        minLength: 3,
-        span: 2,
-        placeholder: "Excelente desempeño en las entregas del módulo...",
-      },
-    ],
+    fields: RECORD_FIELDS.calificaciones,
     getRelations: (item, store) => {
       const links = [];
       const mat = store.getMatriculaForCalificacion(item);
       if (mat) {
-        links.push({ entity: "matriculas", id: mat.id, label: `Matrícula #${mat.id} (${mat.estado})` });
+        links.push({ entity: "matriculas", id: mat.id, label: `Matrícula · ${mat.estado}` });
         const apr = store.getAprendizForMatricula(mat);
         const cur = store.getCursoForMatricula(mat);
         if (apr) links.push({ entity: "aprendices", id: apr.id, label: `Aprendiz: ${apr.nombres} ${apr.apellidos}` });
