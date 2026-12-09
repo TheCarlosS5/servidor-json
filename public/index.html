@@ -54,7 +54,7 @@
               <circle cx="27.5" cy="27.5" r="2.5" fill="var(--md-sys-color-primary)" />
             </svg>
             <div class="rail-brand-text">
-              <h1 class="brand-title">SENA · ADSO</h1>
+              <span class="brand-title">SENA · ADSO</span>
               <p class="brand-sub">Registro Relacional</p>
             </div>
           </div>
@@ -100,7 +100,7 @@
     <main class="workspace" id="main-workspace">
       <header class="top-app-bar">
         <div class="title-block">
-          <h2 id="entity-title" class="workspace-title">Cargando...</h2>
+          <h1 id="entity-title" class="workspace-title" tabindex="-1">Cargando...</h1>
           <p id="entity-description" class="workspace-desc"></p>
         </div>
 
@@ -129,50 +129,50 @@
               aria-expanded="false"
               aria-controls="palette-menu"
             >
-              <span id="palette-active-dot" class="palette-dot" style="background-color: #562FFF" aria-hidden="true"></span>
+              <span id="palette-active-dot" class="palette-dot" data-swatch="violet" aria-hidden="true"></span>
               <span id="palette-active-label">Violeta M3E</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M7 10l5 5 5-5z" />
               </svg>
             </button>
             <div id="palette-menu" class="m3-menu" role="menu" aria-labelledby="btn-palette-menu" hidden>
-              <button type="button" class="m3-menu-item is-active" role="menuitemradio" aria-checked="true" data-set-palette="violet" data-palette-name="Violeta M3E" data-palette-color="#562FFF">
-                <span class="palette-dot" style="background-color: #562FFF" aria-hidden="true"></span>
+              <button type="button" class="m3-menu-item is-active" role="menuitemradio" aria-checked="true" data-set-palette="violet" data-palette-name="Violeta M3E">
+                <span class="palette-dot" data-swatch="violet" aria-hidden="true"></span>
                 <span class="m3-menu-label">Violeta M3E</span>
                 <span class="m3-menu-check" aria-hidden="true"></span>
               </button>
-              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="cobalt" data-palette-name="Cobalto Eléctrico" data-palette-color="#0052DC">
-                <span class="palette-dot" style="background-color: #0052DC" aria-hidden="true"></span>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="cobalt" data-palette-name="Cobalto Eléctrico">
+                <span class="palette-dot" data-swatch="cobalt" aria-hidden="true"></span>
                 <span class="m3-menu-label">Cobalto Eléctrico</span>
                 <span class="m3-menu-check" aria-hidden="true"></span>
               </button>
-              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="cyber" data-palette-name="Turquesa Cyber" data-palette-color="#006972">
-                <span class="palette-dot" style="background-color: #006972" aria-hidden="true"></span>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="cyber" data-palette-name="Turquesa Cyber">
+                <span class="palette-dot" data-swatch="cyber" aria-hidden="true"></span>
                 <span class="m3-menu-label">Turquesa Cyber</span>
                 <span class="m3-menu-check" aria-hidden="true"></span>
               </button>
-              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="sena" data-palette-name="Esmeralda SENA" data-palette-color="#006D38">
-                <span class="palette-dot" style="background-color: #006D38" aria-hidden="true"></span>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="sena" data-palette-name="Esmeralda SENA">
+                <span class="palette-dot" data-swatch="sena" aria-hidden="true"></span>
                 <span class="m3-menu-label">Esmeralda SENA</span>
                 <span class="m3-menu-check" aria-hidden="true"></span>
               </button>
-              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="amber" data-palette-name="Ámbar Solar" data-palette-color="#964900">
-                <span class="palette-dot" style="background-color: #964900" aria-hidden="true"></span>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="amber" data-palette-name="Ámbar Solar">
+                <span class="palette-dot" data-swatch="amber" aria-hidden="true"></span>
                 <span class="m3-menu-label">Ámbar Solar</span>
                 <span class="m3-menu-check" aria-hidden="true"></span>
               </button>
-              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="coral" data-palette-name="Coral Expressive" data-palette-color="#934933">
-                <span class="palette-dot" style="background-color: #934933" aria-hidden="true"></span>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="coral" data-palette-name="Coral Expressive">
+                <span class="palette-dot" data-swatch="coral" aria-hidden="true"></span>
                 <span class="m3-menu-label">Coral Expressive</span>
                 <span class="m3-menu-check" aria-hidden="true"></span>
               </button>
-              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="sakura" data-palette-name="Fucsia Sakura" data-palette-color="#BC004F">
-                <span class="palette-dot" style="background-color: #BC004F" aria-hidden="true"></span>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="sakura" data-palette-name="Fucsia Sakura">
+                <span class="palette-dot" data-swatch="sakura" aria-hidden="true"></span>
                 <span class="m3-menu-label">Fucsia Sakura</span>
                 <span class="m3-menu-check" aria-hidden="true"></span>
               </button>
-              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="orchid" data-palette-name="Orquídea Neón" data-palette-color="#A200BB">
-                <span class="palette-dot" style="background-color: #A200BB" aria-hidden="true"></span>
+              <button type="button" class="m3-menu-item" role="menuitemradio" aria-checked="false" data-set-palette="orchid" data-palette-name="Orquídea Neón">
+                <span class="palette-dot" data-swatch="orchid" aria-hidden="true"></span>
                 <span class="m3-menu-label">Orquídea Neón</span>
                 <span class="m3-menu-check" aria-hidden="true"></span>
               </button>
@@ -183,7 +183,16 @@
         </div>
       </header>
 
-      <div id="filter-chips" class="filter-chip-bar" role="group" aria-label="Filtrar por estado"></div>
+      <div class="filter-toolbar">
+        <div id="filter-chips" class="filter-chip-bar" role="group" aria-label="Filtrar por estado"></div>
+        <div class="filter-toolbar-meta">
+          <span id="results-count" class="results-count tabular" aria-live="polite" hidden></span>
+          <div id="mobile-sort-wrap" class="mobile-sort-wrap" hidden>
+            <label for="mobile-sort-select" class="sr-only">Ordenar registros</label>
+            <select id="mobile-sort-select" class="mobile-sort-select"></select>
+          </div>
+        </div>
+      </div>
 
       <div id="http-alert-region" hidden></div>
 
@@ -208,8 +217,9 @@
   <!-- Centered M3E Delete Alert Dialog -->
   <div id="delete-dialog-backdrop" class="m3-dialog-scrim" hidden>
     <div id="delete-dialog" class="m3-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-desc">
-      <h3 id="delete-dialog-title" class="m3-dialog-title">Confirmar eliminación</h3>
+      <h2 id="delete-dialog-title" class="m3-dialog-title">Confirmar eliminación</h2>
       <p id="delete-dialog-desc" class="m3-dialog-desc"></p>
+      <div id="delete-dialog-deps" class="relations-list" hidden></div>
       <div class="m3-dialog-actions">
         <button id="btn-dialog-cancel" type="button" class="m3-btn m3-btn-outlined">Cancelar</button>
         <button id="btn-dialog-confirm" type="button" class="m3-btn m3-btn-danger-filled">Eliminar</button>
@@ -217,7 +227,7 @@
     </div>
   </div>
 
-  <div id="toast-region" class="snackbar-region" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast-region" class="snackbar-region" aria-live="polite"></div>
 
   <script type="module" src="./js/app.js"></script>
 </body>

@@ -10,7 +10,9 @@ import { escapeHtml } from "./utils/formatters.js";
 import { icons } from "./utils/icons.js";
 
 const elements = {
+  mobileTopbar: document.querySelector(".mobile-topbar"),
   appShell: document.getElementById("app-shell"),
+  mainWorkspace: document.getElementById("main-workspace"),
   sidebar: document.getElementById("sidebar"),
   sidebarBackdrop: document.getElementById("sidebar-backdrop"),
   editorModalBackdrop: document.getElementById("editor-modal-backdrop"),
@@ -20,6 +22,8 @@ const elements = {
   searchInput: document.getElementById("search-input"),
   clearSearch: document.getElementById("btn-clear-search"),
   filterChips: document.getElementById("filter-chips"),
+  mobileSortWrap: document.getElementById("mobile-sort-wrap"),
+  mobileSortSelect: document.getElementById("mobile-sort-select"),
   btnRailFab: document.getElementById("btn-rail-fab"),
   btnMobileFab: document.getElementById("btn-mobile-fab"),
   btnRailToggle: document.getElementById("btn-rail-toggle"),
@@ -36,14 +40,82 @@ const elements = {
   paletteActiveDot: document.getElementById("palette-active-dot"),
   paletteActiveLabel: document.getElementById("palette-active-label"),
   deleteDialogBackdrop: document.getElementById("delete-dialog-backdrop"),
+  deleteDialog: document.getElementById("delete-dialog"),
   deleteDialogDesc: document.getElementById("delete-dialog-desc"),
+  deleteDialogDeps: document.getElementById("delete-dialog-deps"),
   btnDialogCancel: document.getElementById("btn-dialog-cancel"),
   btnDialogConfirm: document.getElementById("btn-dialog-confirm"),
 };
 
 let pendingDeleteTargetId = null;
+let lastFocusedBeforeSidebar = null;
 let lastFocusedBeforeModal = null;
 let lastFocusedBeforeDelete = null;
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]:not([tabindex="-1"])',
+  'button:not([disabled]):not([tabindex="-1"])',
+  'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"])',
+  'select:not([disabled]):not([tabindex="-1"])',
+  'textarea:not([disabled]):not([tabindex="-1"])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
+function getFocusableElements(container) {
+  if (!container) return [];
+  return [...container.querySelectorAll(FOCUSABLE_SELECTOR)].filter((el) => {
+    if (el.closest("[hidden]")) return false;
+    const style = getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  });
+}
+
+function getActiveModalContainer() {
+  if (elements.deleteDialogBackdrop && !elements.deleteDialogBackdrop.hidden) {
+    return elements.deleteDialog;
+  }
+  if (elements.editorModalBackdrop && !elements.editorModalBackdrop.hidden) {
+    return elements.editorPanel;
+  }
+  if (isCompactViewport() && elements.sidebar?.classList.contains("is-open")) {
+    return elements.sidebar;
+  }
+  return null;
+}
+
+function syncBackgroundInert() {
+  const modalOpen =
+    (elements.deleteDialogBackdrop && !elements.deleteDialogBackdrop.hidden) ||
+    (elements.editorModalBackdrop && !elements.editorModalBackdrop.hidden);
+  const mobileDrawerOpen = isCompactViewport() && elements.sidebar?.classList.contains("is-open");
+
+  if (elements.appShell) elements.appShell.inert = Boolean(modalOpen);
+  if (elements.mobileTopbar) elements.mobileTopbar.inert = Boolean(modalOpen || mobileDrawerOpen);
+  if (elements.btnMobileFab) elements.btnMobileFab.inert = Boolean(modalOpen || mobileDrawerOpen);
+  if (elements.mainWorkspace) elements.mainWorkspace.inert = Boolean(mobileDrawerOpen && !modalOpen);
+  if (elements.editorModalBackdrop) {
+    const deleteOverEditor =
+      elements.deleteDialogBackdrop &&
+      !elements.deleteDialogBackdrop.hidden &&
+      !elements.editorModalBackdrop.hidden;
+    elements.editorModalBackdrop.inert = Boolean(deleteOverEditor);
+  }
+}
+
+function restoreFocusSafely(candidate) {
+  if (candidate instanceof HTMLElement && candidate.isConnected) {
+    candidate.focus();
+    return;
+  }
+  const activeEditBtn = store.selectedId
+    ? document.querySelector(`[data-edit-id="${CSS.escape(String(store.selectedId))}"]`)
+    : null;
+  if (activeEditBtn instanceof HTMLElement) {
+    activeEditBtn.focus();
+    return;
+  }
+  elements.entityTitle?.focus();
+}
 
 function isCompactViewport() {
   return window.matchMedia("(max-width: 960px)").matches;
@@ -157,8 +229,8 @@ function applyPalette(palette, persist = true) {
     const checkSlot = item.querySelector(".m3-menu-check");
     if (checkSlot) checkSlot.innerHTML = active ? icons.check : "";
     if (active) {
-      if (elements.paletteActiveDot && item.dataset.paletteColor) {
-        elements.paletteActiveDot.style.backgroundColor = item.dataset.paletteColor;
+      if (elements.paletteActiveDot) {
+        elements.paletteActiveDot.dataset.swatch = palette;
       }
       if (elements.paletteActiveLabel && item.dataset.paletteName) {
         elements.paletteActiveLabel.textContent = item.dataset.paletteName;
@@ -167,19 +239,27 @@ function applyPalette(palette, persist = true) {
   });
 }
 
-function togglePaletteMenu(open) {
+function togglePaletteMenu(open, focusItem = false) {
   if (!elements.paletteMenu || !elements.btnPaletteMenu) return;
   const next = open !== undefined ? open : elements.paletteMenu.hidden;
   elements.btnPaletteMenu.setAttribute("aria-expanded", String(next));
 
   if (next) {
+    elements.paletteMenu.classList.remove("is-leaving");
     elements.paletteMenu.classList.add("is-entering");
     elements.paletteMenu.hidden = false;
     requestAnimationFrame(() => {
       elements.paletteMenu?.classList.remove("is-entering");
+      if (focusItem) {
+        const active =
+          elements.paletteMenu?.querySelector('[role="menuitemradio"][aria-checked="true"]') ||
+          elements.paletteMenu?.querySelector('[role="menuitemradio"]');
+        active?.focus();
+      }
     });
-  } else {
+  } else if (!elements.paletteMenu.hidden) {
     elements.paletteMenu.hidden = true;
+    elements.paletteMenu.classList.remove("is-entering", "is-leaving");
   }
 }
 
@@ -193,31 +273,39 @@ function openMobileSidebar(open) {
   elements.btnMenuOpen?.setAttribute("aria-expanded", String(shouldOpen));
 
   if (shouldOpen) {
-    if (!wasOpen) lastFocusedBeforeModal = document.activeElement;
+    if (!wasOpen) lastFocusedBeforeSidebar = document.activeElement;
     elements.sidebar?.setAttribute("role", "dialog");
     elements.sidebar?.setAttribute("aria-modal", "true");
+    syncBackgroundInert();
     elements.btnMenuClose?.focus();
   } else {
     elements.sidebar?.removeAttribute("role");
     elements.sidebar?.removeAttribute("aria-modal");
-    if (wasOpen && !shouldOpen && lastFocusedBeforeModal instanceof HTMLElement) {
-      lastFocusedBeforeModal.focus();
-      lastFocusedBeforeModal = null;
+    syncBackgroundInert();
+    if (wasOpen && !shouldOpen) {
+      const target = lastFocusedBeforeSidebar;
+      lastFocusedBeforeSidebar = null;
+      restoreFocusSafely(target);
     }
   }
 }
 
-function openEditorModal(open) {
+function openEditorModal(open, { force = false } = {}) {
   if (!elements.editorModalBackdrop) return;
 
   if (open) {
     if (store.saving) return;
-    renderEditor();
-    if (elements.editorModalBackdrop.hidden) {
+    const wasHidden = elements.editorModalBackdrop.hidden;
+    if (wasHidden) {
       lastFocusedBeforeModal = document.activeElement;
+    }
+    store.setState({ editorOpen: true });
+    renderEditor();
+    if (wasHidden) {
       elements.editorModalBackdrop.classList.add("is-entering");
       elements.editorModalBackdrop.hidden = false;
     }
+    syncBackgroundInert();
     requestAnimationFrame(() => {
       elements.editorModalBackdrop.classList.remove("is-entering");
       if (!elements.editorModalBackdrop.hidden) {
@@ -225,11 +313,17 @@ function openEditorModal(open) {
       }
     });
   } else if (!store.saving && !elements.editorModalBackdrop.hidden) {
-    elements.editorModalBackdrop.hidden = true;
-    if (lastFocusedBeforeModal instanceof HTMLElement) {
-      lastFocusedBeforeModal.focus();
-      lastFocusedBeforeModal = null;
+    if (!force && typeof elements.editorPanel?._requestClose === "function") {
+      elements.editorPanel._requestClose(() => openEditorModal(false, { force: true }));
+      return;
     }
+    elements.editorModalBackdrop.hidden = true;
+    if (elements.editorPanel) elements.editorPanel._requestClose = null;
+    store.setState({ editorOpen: false });
+    syncBackgroundInert();
+    const target = lastFocusedBeforeModal;
+    lastFocusedBeforeModal = null;
+    restoreFocusSafely(target);
   }
 }
 
@@ -239,17 +333,54 @@ function openDeleteModal(id) {
   if (!record || !elements.deleteDialogBackdrop) return;
 
   pendingDeleteTargetId = String(id);
-  const depCount = store.getDependencyCount(cfg.key, id);
+  const deps = store.getDependenciesFor(cfg.key, id);
+  const depEntries = Object.entries(deps).flatMap(([depEntity, records]) =>
+    records.map((depRecord) => ({
+      entity: depEntity,
+      id: depRecord.id,
+      label: `${ENTITY_CONFIG[depEntity].singular}: ${ENTITY_CONFIG[depEntity].recordLabel(depRecord, store)}`,
+    }))
+  );
+  const depCount = depEntries.length;
   const label = cfg.recordLabel(record, store);
   elements.btnDialogConfirm.disabled = depCount > 0;
   elements.deleteDialogDesc.textContent =
     depCount > 0
-      ? `«${label}» tiene ${depCount} ${depCount === 1 ? "registro relacionado" : "registros relacionados"}. Resuelve esos vínculos para eliminarlo.`
+      ? `«${label}» tiene ${depCount} ${depCount === 1 ? "registro relacionado" : "registros relacionados"}. Resuelve esos vínculos antes de eliminarlo:`
       : `¿Eliminar ${cfg.singular.toLowerCase()} «${label}»? Esta acción no se puede deshacer.`;
+
+  if (elements.deleteDialogDeps) {
+    if (depCount > 0) {
+      elements.deleteDialogDeps.hidden = false;
+      elements.deleteDialogDeps.innerHTML = depEntries
+        .slice(0, 6)
+        .map(
+          (dep) => `
+            <button type="button" class="relation-chip" data-dep-entity="${escapeHtml(dep.entity)}" data-dep-id="${escapeHtml(dep.id)}">
+              <span>${escapeHtml(dep.label)}</span>
+              ${icons.arrowRight}
+            </button>
+          `
+        )
+        .join("");
+      elements.deleteDialogDeps.querySelectorAll("[data-dep-entity]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          closeDeleteModal();
+          openEditorModal(false, { force: true });
+          store.switchEntity(btn.dataset.depEntity, btn.dataset.depId);
+          openEditorModal(true);
+        });
+      });
+    } else {
+      elements.deleteDialogDeps.hidden = true;
+      elements.deleteDialogDeps.innerHTML = "";
+    }
+  }
 
   lastFocusedBeforeDelete = document.activeElement;
   elements.deleteDialogBackdrop.classList.add("is-entering");
   elements.deleteDialogBackdrop.hidden = false;
+  syncBackgroundInert();
   requestAnimationFrame(() => {
     elements.deleteDialogBackdrop?.classList.remove("is-entering");
     elements.btnDialogCancel?.focus();
@@ -259,11 +390,15 @@ function openDeleteModal(id) {
 function closeDeleteModal() {
   if (store.saving || !elements.deleteDialogBackdrop || elements.deleteDialogBackdrop.hidden) return;
   elements.deleteDialogBackdrop.hidden = true;
-  pendingDeleteTargetId = null;
-  if (lastFocusedBeforeDelete instanceof HTMLElement) {
-    lastFocusedBeforeDelete.focus();
-    lastFocusedBeforeDelete = null;
+  if (elements.deleteDialogDeps) {
+    elements.deleteDialogDeps.hidden = true;
+    elements.deleteDialogDeps.innerHTML = "";
   }
+  pendingDeleteTargetId = null;
+  syncBackgroundInert();
+  const target = lastFocusedBeforeDelete;
+  lastFocusedBeforeDelete = null;
+  restoreFocusSafely(target);
 }
 
 function formatHttpTag(http, fallbackCode, fallbackText) {
@@ -283,10 +418,11 @@ function renderHttpAlert() {
   }
 
   elements.httpAlertRegion.hidden = false;
+  const alertStatusText = alertData.statusText || "Error";
   elements.httpAlertRegion.innerHTML = `
     <div class="http-alert-banner" role="alert">
       <div class="http-alert-main">
-        <span class="badge badge-warning tabular">HTTP ${escapeHtml(alertData.code)} Not Found</span>
+        <span class="badge badge-warning tabular">HTTP ${escapeHtml(alertData.code)} ${escapeHtml(alertStatusText)}</span>
         <div>
           <p class="http-alert-title">${escapeHtml(alertData.title)}</p>
           <p class="http-alert-desc">${escapeHtml(alertData.detail)}</p>
@@ -335,12 +471,30 @@ function renderFilterChips() {
   });
 }
 
+function renderMobileSort() {
+  if (!elements.mobileSortWrap || !elements.mobileSortSelect) return;
+  if (store.activeView === "oferta") {
+    elements.mobileSortWrap.hidden = true;
+    return;
+  }
+  const sortableCols = ENTITY_CONFIG[store.activeEntity].columns.filter((c) => c.sortable);
+  elements.mobileSortWrap.hidden = sortableCols.length === 0;
+  const currentValue = store.sort.key ? `${store.sort.key}:${store.sort.dir}` : "";
+  elements.mobileSortSelect.innerHTML = [
+    `<option value="">Ordenar…</option>`,
+    ...sortableCols.flatMap((col) => [
+      `<option value="${escapeHtml(col.key)}:asc" ${currentValue === `${col.key}:asc` ? "selected" : ""}>${escapeHtml(col.label)} (A → Z)</option>`,
+      `<option value="${escapeHtml(col.key)}:desc" ${currentValue === `${col.key}:desc` ? "selected" : ""}>${escapeHtml(col.label)} (Z → A)</option>`,
+    ]),
+  ].join("");
+}
+
 function syncHeaderControls() {
   if (store.activeView === "oferta") {
     elements.entityTitle.textContent = "Oferta Académica Disponible";
     elements.entityDescription.textContent =
       "Programas vigentes con su duración en meses y cursos disponibles con intensidad horaria.";
-    elements.searchInput.placeholder = "Buscar programa, nivel, curso o instructor...";
+    elements.searchInput.placeholder = "Buscar programa, curso o instructor...";
   } else {
     const cfg = ENTITY_CONFIG[store.activeEntity];
     elements.entityTitle.textContent = cfg.title;
@@ -352,6 +506,7 @@ function syncHeaderControls() {
   }
   elements.clearSearch.hidden = !store.search;
   renderFilterChips();
+  renderMobileSort();
   renderHttpAlert();
 }
 
@@ -410,8 +565,14 @@ function renderApp() {
         const payload = cfg.getTogglePayload(record);
         try {
           const { record: updated, http } = await store.toggleRecordStatus(cfg.key, id, payload.estado);
+          const statusWord =
+            typeof updated.estado === "boolean"
+              ? updated.estado
+                ? "activo"
+                : "inactivo"
+              : String(updated.estado).toLowerCase();
           showToast(
-            `${formatHttpTag(http, 200, "OK")} · ${cfg.recordLabel(updated, store)} · Estado ${updated.estado.toLowerCase()}.`,
+            `${formatHttpTag(http, 200, "OK")} · ${cfg.recordLabel(updated, store)} · Estado ${statusWord}.`,
             "success"
           );
         } catch (err) {
@@ -443,12 +604,15 @@ async function refreshRecords() {
 
 function renderEditor() {
   renderEditorPanel(store, {
-    onClose: () => openEditorModal(false),
+    onClose: () => openEditorModal(false, { force: true }),
     onJump: (entityKey, id) => {
       store.switchEntity(entityKey, id);
       openEditorModal(true);
     },
     onOpenDeleteModal: (id) => openDeleteModal(id),
+    onCopyId: (id, ok = true) => {
+      showToast(ok ? `ID copiado: ${id}` : `ID del registro: ${id}`, "info", 2800);
+    },
     onValidationError: (message) => {
       showToast(`Validación: ${message}`, "error", 4500);
     },
@@ -457,14 +621,14 @@ function renderEditor() {
       try {
         if (existingId === null) {
           const { record: created, http } = await store.createRecord(cfg.key, payload);
-          openEditorModal(false);
+          openEditorModal(false, { force: true });
           showToast(
             `${formatHttpTag(http, 201, "Created")} · Se guardó «${cfg.recordLabel(created, store)}».`,
             "success"
           );
         } else {
           const { record: updated, http } = await store.updateRecord(cfg.key, existingId, payload);
-          openEditorModal(false);
+          openEditorModal(false, { force: true });
           showToast(
             `${formatHttpTag(http, 200, "OK")} · Se actualizó «${cfg.recordLabel(updated, store)}».`,
             "success"
@@ -486,6 +650,16 @@ function wireEvents() {
   elements.clearSearch?.addEventListener("click", () => {
     store.setState({ search: "" });
     elements.searchInput?.focus();
+  });
+
+  elements.mobileSortSelect?.addEventListener("change", (e) => {
+    const val = e.target.value;
+    if (!val) {
+      store.setState({ sort: { key: null, dir: "asc" } });
+      return;
+    }
+    const [key, dir] = val.split(":");
+    store.setState({ sort: { key, dir: dir === "desc" ? "desc" : "asc" } });
   });
 
   const handleNew = () => {
@@ -518,20 +692,51 @@ function wireEvents() {
 
   elements.btnPaletteMenu?.addEventListener("click", (e) => {
     e.stopPropagation();
-    togglePaletteMenu();
+    const opening = elements.paletteMenu?.hidden;
+    togglePaletteMenu(opening, Boolean(opening));
+  });
+
+  elements.btnPaletteMenu?.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      togglePaletteMenu(true, true);
+    }
+  });
+
+  elements.paletteMenu?.addEventListener("keydown", (e) => {
+    const items = [...elements.paletteMenu.querySelectorAll('[role="menuitemradio"]')];
+    if (!items.length) return;
+    const currentIdx = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault();
+      items[(currentIdx + 1 + items.length) % items.length].focus();
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      items[(currentIdx - 1 + items.length) % items.length].focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    } else if (e.key === "Tab") {
+      togglePaletteMenu(false);
+    }
   });
 
   document.querySelectorAll("[data-set-palette]").forEach((item) => {
     item.addEventListener("click", () => {
       const paletteId = item.dataset.setPalette;
-      const paletteColor = item.dataset.paletteColor;
+      const swatchColor = getComputedStyle(document.documentElement)
+        .getPropertyValue(`--swatch-${paletteId}`)
+        .trim();
       runWaveTransition(
         item,
         () => {
           applyPalette(paletteId);
           togglePaletteMenu(false);
         },
-        paletteColor
+        swatchColor
       );
     });
   });
@@ -585,7 +790,7 @@ function wireEvents() {
     try {
       const { http } = await store.deleteRecord(cfg.key, id);
       closeDeleteModal();
-      openEditorModal(false);
+      openEditorModal(false, { force: true });
       showToast(
         `${formatHttpTag(http, 200, "OK")} · Se eliminó «${label}».`,
         "info"
@@ -603,6 +808,27 @@ function wireEvents() {
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      const container = getActiveModalContainer();
+      if (container) {
+        const focusables = getFocusableElements(container);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+
     if (e.key === "Escape") {
       if (elements.deleteDialogBackdrop && !elements.deleteDialogBackdrop.hidden) {
         closeDeleteModal();
@@ -618,6 +844,19 @@ function wireEvents() {
         return;
       }
       openMobileSidebar(false);
+      return;
+    }
+
+    if (e.ctrlKey || e.metaKey || e.altKey || getActiveModalContainer()) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) return;
+
+    if (e.key === "/") {
+      e.preventDefault();
+      elements.searchInput?.focus();
+    } else if (e.key === "n" || e.key === "N") {
+      e.preventDefault();
+      handleNew();
     }
   });
 }
@@ -627,9 +866,6 @@ store.subscribe(renderApp);
 wireEvents();
 store
   .loadAll()
-  .then((http) => {
-    showToast(`${formatHttpTag(http, 200, "OK")} · Datos cargados desde la API.`, "success");
-  })
   .catch(() => {
     showToast("Sin conexión con la API.", "error", 5000);
   });

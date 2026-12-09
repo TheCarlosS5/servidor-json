@@ -6,13 +6,14 @@ const toastRegion = document.getElementById("toast-region");
 export function showToast(message, type = "success", duration = 3800) {
   if (!toastRegion) return;
 
-  while (toastRegion.children.length >= 3) {
+  while (toastRegion.children.length >= 2) {
     toastRegion.firstElementChild?.remove();
   }
 
   const toast = document.createElement("div");
   toast.className = "snackbar is-entering";
-  toast.setAttribute("role", "status");
+  toast.setAttribute("role", type === "error" ? "alert" : "status");
+  toast.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
   toast.innerHTML = `
     <div class="snackbar-body">
       <span class="snackbar-dot is-${escapeHtml(type)}" aria-hidden="true"></span>

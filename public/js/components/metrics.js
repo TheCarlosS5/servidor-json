@@ -1,5 +1,5 @@
 import { ENTITY_CONFIG } from "../config/entities.js";
-import { escapeHtml } from "../utils/formatters.js";
+import { escapeHtml, pluralize } from "../utils/formatters.js";
 
 function getOfertaMetrics(store) {
   const progDisp = (store.data.programas || []).filter((p) => Boolean(p.estado));
@@ -12,7 +12,7 @@ function getOfertaMetrics(store) {
   return [
     { label: "Programas vigentes", value: progDisp.length },
     { label: "Cursos disponibles", value: curDisp.length, tone: "success" },
-    { label: "Duración promedio", value: `${avgMeses} meses` },
+    { label: "Duración promedio", value: pluralize(avgMeses, "mes", "meses") },
     { label: "Intensidad total", value: `${totalHoras} h`, tone: "tertiary" },
   ];
 }
@@ -33,9 +33,9 @@ export function renderMetrics(store) {
   container.innerHTML = metrics
     .map((m, idx) => {
       let variantClass = "";
-      if (m.tone === "success" || idx === 1) {
+      if (idx === 1) {
         variantClass = "is-hero";
-      } else if (m.tone === "warning" || m.tone === "tertiary" || idx === 3) {
+      } else if (idx === 3) {
         variantClass = "is-tertiary";
       }
       return `
