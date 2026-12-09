@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { birthDateLimits, ENTITY_KEYS, RECORD_FIELDS, today } from "../public/js/config/schema.js";
+import { pluralize } from "../public/js/utils/formatters.js";
+import { validateField } from "../public/js/utils/validators.js";
 import { createAcademicServer } from "../server/index.js";
 
 const program = { nombre: "Desarrollo de Software", codigo: "1001", nivel: "Tecnólogo", duracion: 24, estado: true };
@@ -335,4 +337,44 @@ test("las nuevas matrículas usan la fecha local y preservan los vínculos y fec
     assert.equal(rejected.status, 422);
     assert.ok(rejected.body.fields.fecha);
   }
+});
+
+test("la reactivacion de matricula bloqueada reporta el error sobre el campo estado accionable", async (t) => {
+  const { api } = await setup(t);
+  await api("/matriculas/demo_2", "PATCH", { estado: "Retirado" });
+
+  await api("/aprendices/demo_1", "PATCH", { estado: "Inactivo" });
+  const inactiveLearner = await api("/matriculas/demo_2", "PATCH", { estado: "Matriculado" });
+  assert.equal(inactiveLearner.status, 422);
+  assert.ok(inactiveLearner.body.fields.estado);
+  assert.equal(inactiveLearner.body.fields.aprendizId, undefined);
+  await api("/aprendices/demo_1", "PATCH", { estado: "Activo" });
+
+  await api("/cursos/1", "PATCH", { estado: "Cerrado" });
+  const closedCourse = await api("/matriculas/demo_2", "PATCH", { estado: "Matriculado" });
+  assert.equal(closedCourse.status, 422);
+  assert.ok(closedCourse.body.fields.estado);
+  assert.equal(closedCourse.body.fields.cursoId, undefined);
+  await api("/cursos/1", "PATCH", { estado: "Disponible" });
+
+  await api("/instructores/1", "PATCH", { estado: false });
+  const inactiveInstructor = await api("/matriculas/demo_2", "PATCH", { estado: "Matriculado" });
+  assert.equal(inactiveInstructor.status, 422);
+  assert.ok(inactiveInstructor.body.fields.estado);
+  await api("/instructores/1", "PATCH", { estado: true });
+
+  const reactivated = await api("/matriculas/demo_2", "PATCH", { estado: "Matriculado" });
+  assert.equal(reactivated.status, 200);
+  assert.equal(reactivated.body.estado, "Matriculado");
+});
+
+test("todas las notas validas de 0.0 a 5.0 con un decimal y pluralizaciones en español pasan sin error", () => {
+  const notaField = RECORD_FIELDS.calificaciones.find((field) => field.name === "nota");
+  for (let i = 0; i <= 50; i++) {
+    assert.equal(validateField(notaField, i / 10), "", `nota ${i / 10}`);
+  }
+  assert.equal(pluralize(1, "mes", "meses"), "1 mes");
+  assert.equal(pluralize(24, "mes", "meses"), "24 meses");
+  assert.equal(pluralize(1, "disponible", "disponibles"), "1 disponible");
+  assert.equal(pluralize(0, "curso", "cursos"), "0 cursos");
 });

@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-HTML, CSS, and modular ES6 JavaScript with a clean technical folder structure inside `public/` (`css/`, `js/api/`, `js/components/`, `js/views/`, `js/state/`, `js/utils/`), served alongside the REST API via the Node.js server in `server/`.
+HTML, CSS, and modular ES6 JavaScript with a clean technical folder structure inside `public/` (`css/`, `js/api/`, `js/components/`, `js/config/`, `js/state/`, `js/utils/`), served alongside the REST API via the Node.js server in `server/`.
 
 ## Users
 

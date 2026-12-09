@@ -1,21 +1,20 @@
 ---
-version: 1
+version: 2
 slug: "public-index-html"
 primary_target: "public/index.html"
 related_targets: []
 ---
 
-# Surface Brief — Gestión Académica SENA ADSO
+# Surface Brief — Gestión Académica SENA ADSO (M3E)
 
-- **Scope & Mode:** `operate` — Single-page relational CRUD web application (`public/index.html`) served via `json-server -s ./public message.json`.
-- **Audience & Task:** SENA ADSO developer/student and instructors inspecting, creating, editing, searching, and deleting records across all 6 entities (`programas`, `aprendices`, `instructores`, `cursos`, `matriculas`, `calificaciones`) with live relational resolution.
+- **Scope & Mode:** `operate` — Single-page relational CRUD web application (`public/index.html`) served by the native Node.js REST server in `server/index.js` against `message.json`.
+- **Audience & Task:** SENA ADSO developer/student and instructors inspecting, creating, editing, searching, filtering, sorting, and deleting records across all 6 entities (`programas`, `aprendices`, `instructores`, `cursos`, `matriculas`, `calificaciones`) plus the combined `Oferta Académica` view with live relational resolution.
 
 ## Direction contract
 
-- **THESIS:** Un espacio operativo de taller técnico con jerarquía clara y relaciones legibles al instante, rechazando el panel SaaS genérico azul/gris y las tablas crudas de IDs numéricos.
-- **OWN-WORLD:** Barra lateral carbón (`#1F2421`) con puntos codificados por entidad y contadores reales; lienzo piedra cálido (`#FAF8F5`) con tarjetas de superficie blanca (`#FFFFFF`), bordes arena (`#E4DDD2`), acento primario terracota (`#C85A32`), éxito/activo esmeralda (`#1E6B52`) y alertas ocre (`#B87A14`). Tipografía `Onest` con numerales tabulares y controles de radio `10px`.
-- **STORY:** El usuario identifica inmediatamente las 6 tablas en la barra lateral, ve resúmenes numéricos útiles, filtra o selecciona cualquier registro y lo crea o edita en el panel contextual derecho viendo sus vínculos reales (ej. nombre del instructor o aprendiz y notas asociadas) sin perder la vista de la tabla.
-- **FIRST VIEWPORT:** En escritorio (1440×900), barra lateral fija de `264px` (`aside.sidebar`) con marca, navegación de 6 entidades y estado del servidor; área principal (`main.workspace`) con encabezado de entidad, barra de búsqueda/filtro + botón primario `+ Nuevo [Entidad]` (`#btn-create`), tira compacta de 4 métricas vivas y grilla de 2 columnas (`1fr` tabla relacional a la izquierda, `380px` panel lateral contextual de formulario/detalle a la derecha).
-- **FORM:** Cartelera Académica de Taller (Candidate 3 of 7), seed:8b36436d8011314f. Raises aplicados: codificación cromática por entidad y decodificación de IDs foráneos (Saville), panel lateral inmediato sin modales pesados (Feed), chips planos de alto contraste (Zoo), barras geométricas proporcionales de horas y notas (Labanotation).
-- **SIGNATURE INTERACTION:** Panel lateral contextual dual (inspección relacional + formulario de creación/edición en vivo) con saltos cruzados entre entidades vinculadas, más confirmación en línea no destructiva para eliminar y toasts de respuesta REST real.
-- **FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+- **THESIS:** Espacio operativo Material Design 3 Expressive con jerarquía tonal clara, relaciones académicas legibles al instante y accesibilidad completa de teclado y móvil.
+- **OWN-WORLD:** Navigation Rail colapsable (`236px` / `92px`, `surface-container`), 8 paletas HCT claro/oscuro (por defecto `Violeta M3E` `#562FFF`, incluyendo `Esmeralda SENA` `#006D38`), tipografía local `Lexend` + `Onest` con numerales tabulares sin quiebre y escala de formas M3E de 10 pasos con redondez óptica anidada sin tarjetas doblemente bordeadas.
+- **STORY:** El usuario identifica inmediatamente las 6 tablas + `Oferta Académica` en el Navigation Rail, inspecciona 4 métricas vivas (con 1 tarjeta hero y 1 terciaria), filtra, ordena o alterna estados en 1 clic, y crea o edita registros en un diálogo modal centrado con validación compartida front/back, ID copiable, saltos cruzados entre entidades y resguardo de cambios sin guardar.
+- **FIRST VIEWPORT:** En escritorio (1440×900), Navigation Rail fijo de `236px` con marca ADSO, Extended FAB, 6 entidades + `Oferta Académica` y estado REST; área principal con `<h1>` de entidad, barra de búsqueda, selector de paleta y tema, barra de chips de filtro + contador `Mostrando X de Y`, y `.content-pane` unificado con tira de 4 métricas bento y tabla relacional a ancho completo.
+- **SIGNATURE INTERACTION:** Diálogo modal centrado M3E con focus trap, validación inline compartida cliente/servidor, saltos cruzados entre registros relacionados, confirmación inline de cambios sin guardar y diálogo de borrado con enlaces clicables a dependencias bloqueantes.
+- **FINISH:** Verificado con `npm test`, `impeccable detect` (exit code 0 sin hallazgos), contraste WCAG AA en las 16 combinaciones de paleta/tema y batería E2E + Break-UI en Chromium real (320px a 1440px).
