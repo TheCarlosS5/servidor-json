@@ -129,7 +129,7 @@ export function renderEditorPanel(store, handlers) {
     panel.innerHTML = `
       <div class="editor-header">
         <div>
-          <h3 id="editor-modal-title" class="editor-title" tabindex="-1">${escapeHtml(cfg.createLabel)}</h3>
+          <h2 id="editor-modal-title" class="editor-title" tabindex="-1">${escapeHtml(cfg.createLabel)}</h2>
           <p class="editor-subtitle">Selecciona un registro para editarlo.</p>
         </div>
         <button type="button" id="btn-close-modal" class="m3-icon-btn" aria-label="Cerrar ventana" title="Cerrar">
@@ -193,7 +193,7 @@ export function renderEditorPanel(store, handlers) {
   panel.innerHTML = `
     <div class="editor-header">
       <div>
-        <h3 id="editor-modal-title" class="editor-title" tabindex="-1">${escapeHtml(title)}</h3>
+        <h2 id="editor-modal-title" class="editor-title" tabindex="-1">${escapeHtml(title)}</h2>
         ${
           subtitle || record
             ? `<div class="editor-meta-row">

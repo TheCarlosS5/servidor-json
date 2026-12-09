@@ -2,7 +2,6 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: 236px minmax(0, 1fr);
-  transition: grid-template-columns var(--md-sys-motion-expressive-default-spatial-duration) var(--md-sys-motion-expressive-default-spatial);
 }
 
 .app-shell.is-rail-collapsed {
@@ -17,7 +16,7 @@
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.42);
+  background: var(--md-sys-color-scrim);
   z-index: 45;
   opacity: 0;
   transition: opacity var(--md-sys-motion-expressive-default-effects-duration) var(--md-sys-motion-expressive-default-effects);
@@ -41,8 +40,7 @@
   top: 0;
   height: 100vh;
   overflow-x: hidden;
-  transition: padding var(--md-sys-motion-expressive-default-spatial-duration) var(--md-sys-motion-expressive-default-spatial),
-    background-color var(--md-sys-motion-expressive-default-effects-duration) var(--md-sys-motion-expressive-default-effects);
+  transition: background-color var(--md-sys-motion-expressive-default-effects-duration) var(--md-sys-motion-expressive-default-effects);
 }
 
 .nav-rail-top {
@@ -81,7 +79,7 @@
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: var(--md-sys-typescale-body-small-size);
   color: var(--md-sys-color-on-surface-variant);
   white-space: nowrap;
 }

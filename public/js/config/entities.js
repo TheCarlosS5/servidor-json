@@ -1,16 +1,35 @@
 import { RECORD_FIELDS } from "./schema.js";
-import { escapeHtml, formatDate, formatNota, fullName } from "../utils/formatters.js";
+import { escapeHtml, formatDate, formatNota, fullName, pluralize } from "../utils/formatters.js";
 import { icons } from "../utils/icons.js";
 
 function renderStatusBadge(label, variant) {
   return `<span class="badge badge-${variant}">${escapeHtml(label)}</span>`;
 }
 
-function renderMeter(value, max, label, tone = "success") {
-  const pct = Math.max(6, Math.min(100, Math.round((Number(value) / max) * 100)));
-  const toneClass = tone === "success" ? "" : `is-${tone}`;
+function renderStatusToggle(item, isActive, activeLabel, inactiveLabel, entitySubject) {
+  const label = isActive ? activeLabel : inactiveLabel;
+  const next = isActive ? inactiveLabel : activeLabel;
   return `
-    <span class="meter-group tabular">
+    <button
+      type="button"
+      class="badge badge-toggle ${isActive ? "badge-success" : "badge-neutral"}"
+      data-toggle-id="${escapeHtml(item.id)}"
+      title="Cambiar estado a ${next}"
+      aria-label="Alternar estado de ${escapeHtml(entitySubject)} a ${next}"
+    >
+      <span>${escapeHtml(label)}</span>
+      ${icons.swap}
+    </button>
+  `;
+}
+
+function renderMeter(value, max, label, tone = "success", scaleHint = "") {
+  const num = Number(value);
+  const pct = num <= 0 || Number.isNaN(num) ? 0 : Math.max(6, Math.min(100, Math.round((num / max) * 100)));
+  const toneClass = tone === "success" ? "" : `is-${tone}`;
+  const titleAttr = scaleHint ? ` title="${escapeHtml(scaleHint)}"` : "";
+  return `
+    <span class="meter-group tabular"${titleAttr}>
       <span class="meter-track" aria-hidden="true">
         <span class="meter-fill ${toneClass}" style="width: ${pct}%"></span>
       </span>
@@ -36,7 +55,6 @@ export const ENTITY_CONFIG = {
     recordLabel: (item) => item.nombre,
     label: "Programas",
     singular: "Programa",
-    color: "var(--entity-programas)",
     title: "Programas de Formación",
     description: "Catálogo de programas SENA con código, nivel académico, duración en meses y vigencia.",
     createLabel: "Nuevo Programa",
@@ -57,7 +75,7 @@ export const ENTITY_CONFIG = {
         { label: "Total programas", value: items.length },
         { label: "Vigentes", value: activos, tone: "success" },
         { label: "Tecnólogos", value: tecnologos },
-        { label: "Duración promedio", value: `${avgDur} meses` },
+        { label: "Duración promedio", value: pluralize(avgDur, "mes", "meses") },
       ];
     },
     columns: [
@@ -83,18 +101,24 @@ export const ENTITY_CONFIG = {
         key: "duracion",
         label: "Duración",
         sortable: true,
-        render: (item) => renderMeter(item.duracion, 30, `${item.duracion} meses`),
+        render: (item) =>
+          renderMeter(
+            item.duracion,
+            48,
+            pluralize(item.duracion, "mes", "meses"),
+            "success",
+            `Escala: ${item.duracion} de 48 meses máximos`
+          ),
       },
       {
         key: "estado",
         label: "Estado",
         sortable: true,
-        render: (item) =>
-          item.estado
-            ? renderStatusBadge("Activo", "success")
-            : renderStatusBadge("Inactivo", "neutral"),
+        sortValue: (item) => (item.estado ? "Activo" : "Inactivo"),
+        render: (item) => renderStatusToggle(item, Boolean(item.estado), "Activo", "Inactivo", item.nombre),
       },
     ],
+    getTogglePayload: (item) => ({ estado: !item.estado }),
     fields: RECORD_FIELDS.programas,
     getRelations: () => [],
   },
@@ -104,7 +128,6 @@ export const ENTITY_CONFIG = {
     recordLabel: fullName,
     label: "Aprendices",
     singular: "Aprendiz",
-    color: "var(--entity-aprendices)",
     title: "Directorio de Aprendices",
     description: "Consulta, registra y actualiza aprendices vinculados a matrículas y calificaciones.",
     createLabel: "Nuevo Aprendiz",
@@ -157,30 +180,21 @@ export const ENTITY_CONFIG = {
         sortable: false,
         render: (item, store) => {
           const count = store.getMatriculasByAprendiz(item.id).length;
-          return renderMeter(count, 4, `${count} ${count === 1 ? "curso" : "cursos"}`, count > 0 ? "success" : "warn");
+          return renderMeter(
+            count,
+            4,
+            pluralize(count, "curso", "cursos"),
+            count > 0 ? "success" : "warn",
+            `Referencia visual: ${pluralize(count, "curso matriculado", "cursos matriculados")} (escala de 4)`
+          );
         },
       },
       {
         key: "estado",
         label: "Estado",
         sortable: true,
-        render: (item) => {
-          const isActivo = item.estado === "Activo";
-          const next = isActivo ? "Inactivo" : "Activo";
-          const label = item.estado || "Inactivo";
-          return `
-            <button
-              type="button"
-              class="badge badge-toggle ${isActivo ? "badge-success" : "badge-neutral"}"
-              data-toggle-id="${escapeHtml(item.id)}"
-              title="Cambiar estado a ${next}"
-              aria-label="Alternar estado de ${escapeHtml(item.nombres)} ${escapeHtml(item.apellidos)} a ${next}"
-            >
-              <span>${escapeHtml(label)}</span>
-              ${icons.swap}
-            </button>
-          `;
-        },
+        render: (item) =>
+          renderStatusToggle(item, item.estado === "Activo", "Activo", "Inactivo", fullName(item)),
       },
     ],
     getTogglePayload: (item) => ({ estado: item.estado === "Activo" ? "Inactivo" : "Activo" }),
@@ -205,7 +219,6 @@ export const ENTITY_CONFIG = {
     recordLabel: fullName,
     label: "Instructores",
     singular: "Instructor",
-    color: "var(--entity-instructores)",
     title: "Planta de Instructores",
     description: "Docentes técnicos registrados, su especialidad y los cursos asignados a su cargo.",
     createLabel: "Nuevo Instructor",
@@ -261,12 +274,11 @@ export const ENTITY_CONFIG = {
         key: "estado",
         label: "Estado",
         sortable: true,
-        render: (item) =>
-          item.estado
-            ? renderStatusBadge("Activo", "success")
-            : renderStatusBadge("Inactivo", "neutral"),
+        sortValue: (item) => (item.estado ? "Activo" : "Inactivo"),
+        render: (item) => renderStatusToggle(item, Boolean(item.estado), "Activo", "Inactivo", fullName(item)),
       },
     ],
+    getTogglePayload: (item) => ({ estado: !item.estado }),
     fields: RECORD_FIELDS.instructores,
     getRelations: (item, store) =>
       store.getCursosByInstructor(item.id).map((curso) => ({
@@ -281,7 +293,6 @@ export const ENTITY_CONFIG = {
     recordLabel: (item) => item.nombre,
     label: "Cursos",
     singular: "Curso",
-    color: "var(--entity-cursos)",
     title: "Catálogo de Cursos",
     description: "Cursos formativos, intensidad horaria e instructor responsable asignado.",
     createLabel: "Nuevo Curso",
@@ -336,7 +347,14 @@ export const ENTITY_CONFIG = {
         key: "horas",
         label: "Intensidad",
         sortable: true,
-        render: (item) => renderMeter(item.horas, 80, `${item.horas} horas`),
+        render: (item) =>
+          renderMeter(
+            item.horas,
+            500,
+            pluralize(item.horas, "hora", "horas"),
+            "success",
+            `Escala: ${item.horas} de 500 horas máximas`
+          ),
       },
       {
         key: "estado",
@@ -376,7 +394,6 @@ export const ENTITY_CONFIG = {
     recordLabel: getMatriculaLabel,
     label: "Matrículas",
     singular: "Matrícula",
-    color: "var(--entity-matriculas)",
     title: "Registro de Matrículas",
     description: "Inscripciones activas y retiradas que conectan aprendices con cada curso.",
     createLabel: "Nueva Matrícula",
@@ -465,7 +482,6 @@ export const ENTITY_CONFIG = {
     recordLabel: getCalificacionLabel,
     label: "Calificaciones",
     singular: "Calificación",
-    color: "var(--entity-calificaciones)",
     title: "Calificaciones y Desempeño",
     description: "Evaluaciones numéricas (0.0 a 5.0) asociadas a cada matrícula con observaciones docentes.",
     createLabel: "Nueva Calificación",
@@ -522,7 +538,7 @@ export const ENTITY_CONFIG = {
         render: (item) => {
           const n = Number(item.nota);
           const tone = n >= 3.5 ? "success" : n >= 3.0 ? "warn" : "danger";
-          const meter = renderMeter(n, 5, `${formatNota(n)} / 5.0`, tone);
+          const meter = renderMeter(n, 5, `${formatNota(n)} / 5.0`, tone, `Escala de calificación: ${formatNota(n)} sobre 5.0`);
           if (n < 3.0) {
             return `<div class="grade-highlight-cell">${meter}<span class="badge badge-danger">Bajo desempeño (&lt; 3.0)</span></div>`;
           }
