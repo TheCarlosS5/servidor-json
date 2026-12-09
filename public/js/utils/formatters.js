@@ -31,3 +31,7 @@ export function formatNota(nota) {
   if (Number.isNaN(num)) return "—";
   return num.toFixed(1);
 }
+
+export function pluralize(count, singular, plural) {
+  return `${count} ${Number(count) === 1 ? singular : plural}`;
+}

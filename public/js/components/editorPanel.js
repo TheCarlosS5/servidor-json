@@ -87,7 +87,7 @@ function renderFieldControl(field, value, store, record) {
         return `
           <label class="connected-option">
             <input type="radio" name="${field.name}" value="${escapeHtml(opt.value)}" ${checked ? "checked" : ""} ${required} aria-describedby="${description}" />
-            ${checked ? icons.check : ""}
+            <span class="connected-check" aria-hidden="true">${icons.check}</span>
             <span>${escapeHtml(opt.label)}</span>
           </label>
         `;
@@ -143,6 +143,7 @@ export function renderEditorPanel(store, handlers) {
 
   const title = isCreate ? cfg.createLabel : `Editar ${cfg.singular.toLowerCase()}`;
   const subtitle = isCreate ? "" : cfg.recordLabel(record, store);
+  const shortId = record ? String(record.id).slice(0, 12) + (String(record.id).length > 12 ? "…" : "") : "";
 
   const fieldsHtml = cfg.fields
     .map((field) => {
@@ -152,9 +153,13 @@ export function renderEditorPanel(store, handlers) {
         field.help || (field.maxLength ? `Hasta ${field.maxLength} caracteres.` : "");
       const helpHtml = help ? `<span id="help-${field.name}" class="form-help">${escapeHtml(help)}</span>` : "";
       const fullClass = field.span === 2 ? "is-full" : "";
+      const isRadioGroup = field.type === "radio" || field.type === "boolean";
+      const labelHtml = isRadioGroup
+        ? `<span id="label-${field.name}" class="form-label">${escapeHtml(field.label)}${optNote}</span>`
+        : `<label id="label-${field.name}" class="form-label" for="field-${field.name}">${escapeHtml(field.label)}${optNote}</label>`;
       return `
         <div class="form-field ${fullClass}">
-          <label id="label-${field.name}" class="form-label" for="field-${field.name}">${escapeHtml(field.label)}${optNote}</label>
+          ${labelHtml}
           ${renderFieldControl(field, value, store, record)}
           ${helpHtml}
           <span id="error-${field.name}" class="field-error" aria-live="polite" hidden></span>
@@ -189,7 +194,21 @@ export function renderEditorPanel(store, handlers) {
     <div class="editor-header">
       <div>
         <h3 id="editor-modal-title" class="editor-title" tabindex="-1">${escapeHtml(title)}</h3>
-        ${subtitle ? `<p class="editor-subtitle">${escapeHtml(subtitle)}</p>` : ""}
+        ${
+          subtitle || record
+            ? `<div class="editor-meta-row">
+                ${subtitle ? `<p class="editor-subtitle">${escapeHtml(subtitle)}</p>` : ""}
+                ${
+                  record
+                    ? `<button type="button" id="btn-copy-record-id" class="editor-id-btn tabular" title="Copiar identificador completo: ${escapeHtml(record.id)}" aria-label="Copiar ID ${escapeHtml(record.id)}">
+                        <span>ID: ${escapeHtml(shortId)}</span>
+                        ${icons.copy}
+                      </button>`
+                    : ""
+                }
+              </div>`
+            : ""
+        }
       </div>
       <button type="button" id="btn-close-modal" class="m3-icon-btn" aria-label="Cerrar ventana" title="Cerrar">
         ${icons.close}
@@ -205,6 +224,13 @@ export function renderEditorPanel(store, handlers) {
       </div>
 
       <div class="editor-footer">
+        <div id="unsaved-confirm-bar" class="unsaved-confirm-bar" role="alert" hidden>
+          <p>Tienes cambios sin guardar. ¿Quieres descartarlos?</p>
+          <div class="unsaved-confirm-actions">
+            <button type="button" id="btn-keep-editing" class="m3-btn m3-btn-outlined">Seguir editando</button>
+            <button type="button" id="btn-discard-changes" class="m3-btn m3-btn-danger-filled">Descartar</button>
+          </div>
+        </div>
         <div class="editor-btn-row">
           ${
             !isCreate
@@ -222,6 +248,9 @@ export function renderEditorPanel(store, handlers) {
 
   const form = panel.querySelector("#crud-form");
   const submitButton = form.querySelector('[type="submit"]');
+  const unsavedBar = panel.querySelector("#unsaved-confirm-bar");
+  let pendingDiscardAction = null;
+
   const gradeEnrollment = form.querySelector("#field-matriculaId");
   if (gradeEnrollment && isCreate) {
     const dateControl = form.querySelector("#field-fecha");
@@ -254,23 +283,58 @@ export function renderEditorPanel(store, handlers) {
     return raw;
   }
 
+  const initialSnapshot = JSON.stringify(readFormValues());
+  const isDirty = () => JSON.stringify(readFormValues()) !== initialSnapshot;
+
+  function confirmIfDirty(action) {
+    if (!isDirty()) {
+      action();
+      return;
+    }
+    pendingDiscardAction = action;
+    if (unsavedBar) {
+      unsavedBar.hidden = false;
+      panel.querySelector("#btn-keep-editing")?.focus();
+    }
+  }
+
+  panel._requestClose = (onConfirmed) => confirmIfDirty(onConfirmed);
+
   cfg.fields.forEach((field) => {
     const controls = panel.querySelectorAll(`[name="${field.name}"]`);
     controls.forEach((ctrl) => {
       ctrl.addEventListener("blur", () => {
         const values = readFormValues();
         const message = validateField(field, field.automaticDate && isCreate ? today() : values[field.name]);
-        if (message) setFieldError(field.name, message);
+        if (message) {
+          setFieldError(field.name, message);
+        } else if (ctrl.classList.contains("is-invalid")) {
+          setFieldError(field.name, "");
+        }
       });
-      ctrl.addEventListener("input", () => {
+      const clearInvalid = () => {
         if (ctrl.classList.contains("is-invalid")) setFieldError(field.name, "");
-      });
+        if (unsavedBar && !unsavedBar.hidden) {
+          unsavedBar.hidden = true;
+          pendingDiscardAction = null;
+        }
+      };
+      ctrl.addEventListener("input", clearInvalid);
+      ctrl.addEventListener("change", clearInvalid);
     });
+  });
+
+  form.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      form.requestSubmit();
+    }
   });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (store.saving) return;
+    if (unsavedBar) unsavedBar.hidden = true;
     const { errors, value } = validateRecord(cfg.key, readFormValues(), store.data, record);
     if (showErrors(errors)) {
       handlers.onValidationError?.(Object.values(errors)[0]);
@@ -301,12 +365,40 @@ export function renderEditorPanel(store, handlers) {
   function showErrors(errors) {
     const invalid = cfg.fields.filter(({ name }) => errors[name]);
     cfg.fields.forEach(({ name }) => setFieldError(name, errors[name] || ""));
-    if (invalid.length) form.querySelector(`[name="${invalid[0].name}"]`)?.focus();
+    if (invalid.length) {
+      const focusable = invalid
+        .map(({ name }) => form.querySelector(`[name="${name}"]:not([disabled])`))
+        .find(Boolean);
+      (focusable || panel.querySelector("#editor-modal-title"))?.focus();
+    }
     return invalid.length > 0;
   }
 
-  panel.querySelector("#btn-close-modal")?.addEventListener("click", handlers.onClose);
-  panel.querySelector("#btn-cancel-modal")?.addEventListener("click", handlers.onClose);
+  panel.querySelector("#btn-copy-record-id")?.addEventListener("click", async () => {
+    if (!record) return;
+    try {
+      await navigator.clipboard?.writeText(String(record.id));
+      handlers.onCopyId?.(String(record.id));
+    } catch {
+      handlers.onCopyId?.(String(record.id), false);
+    }
+  });
+
+  panel.querySelector("#btn-keep-editing")?.addEventListener("click", () => {
+    if (unsavedBar) unsavedBar.hidden = true;
+    pendingDiscardAction = null;
+    panel.querySelector("#editor-modal-title")?.focus();
+  });
+
+  panel.querySelector("#btn-discard-changes")?.addEventListener("click", () => {
+    const action = pendingDiscardAction;
+    pendingDiscardAction = null;
+    if (unsavedBar) unsavedBar.hidden = true;
+    action?.();
+  });
+
+  panel.querySelector("#btn-close-modal")?.addEventListener("click", () => confirmIfDirty(handlers.onClose));
+  panel.querySelector("#btn-cancel-modal")?.addEventListener("click", () => confirmIfDirty(handlers.onClose));
   panel.querySelector("#btn-ask-delete")?.addEventListener("click", () => {
     if (record) handlers.onOpenDeleteModal(record.id);
   });
@@ -314,7 +406,7 @@ export function renderEditorPanel(store, handlers) {
   panel.querySelectorAll("[data-jump-entity]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (store.saving) return;
-      handlers.onJump(btn.dataset.jumpEntity, btn.dataset.jumpId);
+      confirmIfDirty(() => handlers.onJump(btn.dataset.jumpEntity, btn.dataset.jumpId));
     });
   });
 }

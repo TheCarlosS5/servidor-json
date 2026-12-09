@@ -115,11 +115,21 @@ function validateRelations(entity, record, current, data, linked, errors, curren
       if (!sameId(record.cursoId, current.cursoId)) errors.cursoId = "El curso de una matrícula registrada no se puede cambiar.";
     }
     if (record.estado === "Matriculado" && current?.estado !== "Matriculado") {
-      if (linked.aprendizId.estado !== "Activo") errors.aprendizId = "Selecciona un aprendiz activo.";
-      if (linked.cursoId.estado !== "Disponible") {
-        errors.cursoId = "Selecciona un curso disponible.";
-      } else if (!findReference(data, "instructores", linked.cursoId.instructorId)?.estado) {
-        errors.cursoId = "El curso debe tener un instructor activo para nuevas matrículas o reactivaciones.";
+      if (current) {
+        if (linked.aprendizId.estado !== "Activo") {
+          errors.estado = "No se puede reactivar la matrícula: activa primero al aprendiz.";
+        } else if (linked.cursoId.estado !== "Disponible") {
+          errors.estado = "No se puede reactivar la matrícula: el curso debe estar disponible.";
+        } else if (!findReference(data, "instructores", linked.cursoId.instructorId)?.estado) {
+          errors.estado = "No se puede reactivar la matrícula: el curso requiere un instructor activo.";
+        }
+      } else {
+        if (linked.aprendizId.estado !== "Activo") errors.aprendizId = "Selecciona un aprendiz activo.";
+        if (linked.cursoId.estado !== "Disponible") {
+          errors.cursoId = "Selecciona un curso disponible.";
+        } else if (!findReference(data, "instructores", linked.cursoId.instructorId)?.estado) {
+          errors.cursoId = "El curso debe tener un instructor activo para nuevas matrículas o reactivaciones.";
+        }
       }
     }
     if (!errors.fechaMatricula && linked.aprendizId.fechaNacimiento > birthDateLimits(record.fechaMatricula).max) {

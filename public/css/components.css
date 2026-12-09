@@ -997,11 +997,42 @@
   color: var(--md-sys-color-on-surface);
 }
 
+.editor-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 .editor-subtitle {
   font-size: var(--md-sys-typescale-body-small-size);
   color: var(--md-sys-color-on-surface-variant);
-  margin-top: 2px;
   overflow-wrap: anywhere;
+}
+
+.editor-id-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  min-height: 26px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background-color: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: 600;
+  transition: background-color var(--md-sys-motion-expressive-fast-effects-duration) var(--md-sys-motion-expressive-fast-effects),
+    color var(--md-sys-motion-expressive-fast-effects-duration) var(--md-sys-motion-expressive-fast-effects);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editor-id-btn:hover {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+  }
 }
 
 .editor-header > div {
@@ -1138,11 +1169,20 @@ textarea.form-control {
   outline-offset: 2px;
 }
 
+.connected-option .connected-check {
+  display: none;
+  align-items: center;
+}
+
 .connected-option:has(input:checked) {
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   border-radius: var(--md-sys-shape-corner-full);
   font-weight: 700;
+}
+
+.connected-option:has(input:checked) .connected-check {
+  display: inline-flex;
 }
 
 .field-error {
@@ -1199,22 +1239,24 @@ textarea.form-control {
   min-width: 120px;
 }
 
-.delete-confirm-bar {
-  background-color: var(--md-sys-color-error-container);
-  color: var(--md-sys-color-on-error-container);
+.unsaved-confirm-bar {
+  background-color: var(--md-ext-warning-container);
+  color: var(--md-ext-on-warning-container);
   border-radius: var(--md-sys-shape-corner-medium);
-  padding: 12px;
+  padding: 12px 14px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
-.delete-confirm-bar p {
+.unsaved-confirm-bar p {
   font-size: var(--md-sys-typescale-body-small-size);
   font-weight: 600;
 }
 
-.delete-confirm-actions {
+.unsaved-confirm-actions {
   display: flex;
   gap: 8px;
 }
@@ -1275,13 +1317,15 @@ textarea.form-control {
    ========================================================================== */
 .snackbar-region {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
   z-index: 80;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
-  max-width: 380px;
+  width: min(460px, calc(100vw - 32px));
   pointer-events: none;
 }
 
@@ -1336,8 +1380,12 @@ textarea.form-control {
   border: none;
   color: var(--md-sys-color-inverse-on-surface);
   display: inline-flex;
-  padding: 4px;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
   border-radius: var(--md-sys-shape-corner-full);
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -1523,9 +1571,16 @@ textarea.form-control {
   }
 
   .snackbar-region {
+    top: 64px;
     left: 16px;
     right: 16px;
-    bottom: 88px;
-    max-width: none;
+    bottom: auto;
+    width: auto;
+    transform: none;
+  }
+
+  .snackbar-close {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
