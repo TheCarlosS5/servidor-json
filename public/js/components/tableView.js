@@ -1,5 +1,5 @@
 import { ENTITY_CONFIG } from "../config/entities.js";
-import { escapeHtml, normalizeText } from "../utils/formatters.js";
+import { escapeHtml, normalizeText, pluralize } from "../utils/formatters.js";
 import { icons } from "../utils/icons.js";
 
 function renderSkeleton() {
@@ -59,6 +59,13 @@ export function renderTableView(store, handlers) {
     });
   }
 
+  const resultsCountEl = document.getElementById("results-count");
+  if (resultsCountEl) {
+    const isFiltered = Boolean(query) || store.statusFilter !== "all";
+    resultsCountEl.hidden = !isFiltered || allItems.length === 0;
+    resultsCountEl.textContent = `Mostrando ${filtered.length} de ${allItems.length}`;
+  }
+
   if (allItems.length === 0) {
     container.innerHTML = `
       <div class="state-box">
@@ -71,10 +78,14 @@ export function renderTableView(store, handlers) {
   }
 
   if (filtered.length === 0) {
+    const totalLabel =
+      allItems.length === 1
+        ? "el 1 registro disponible"
+        : `los ${pluralize(allItems.length, "registro disponible", "registros disponibles")}`;
     container.innerHTML = `
       <div class="state-box">
         <p class="state-title">Sin coincidencias para tu búsqueda</p>
-        <p class="state-text">Prueba otro término o limpia el chip de filtro para ver los ${allItems.length} registros disponibles.</p>
+        <p class="state-text">Prueba otro término o limpia el chip de filtro para ver ${escapeHtml(totalLabel)}.</p>
         <button type="button" id="btn-reset-filters" class="m3-btn m3-btn-tonal">Limpiar filtros</button>
       </div>
     `;
@@ -87,11 +98,12 @@ export function renderTableView(store, handlers) {
       if (!col.sortable) return `<th>${escapeHtml(col.label)}</th>`;
       const active = store.sort.key === col.key;
       const ariaSort = active ? (store.sort.dir === "asc" ? "ascending" : "descending") : "none";
+      const sortIcon = active ? (store.sort.dir === "asc" ? icons.sortAsc : icons.sortDesc) : icons.sort;
       return `
         <th aria-sort="${ariaSort}">
           <button type="button" class="sort-btn" data-sort-key="${escapeHtml(col.key)}">
             <span>${escapeHtml(col.label)}</span>
-            ${icons.sort}
+            ${sortIcon}
           </button>
         </th>
       `;
@@ -100,14 +112,16 @@ export function renderTableView(store, handlers) {
 
   const bodyRows = filtered
     .map((item) => {
-      const selected = store.mode !== "create" && String(store.selectedId) === String(item.id);
+      const selected = store.editorOpen && store.mode !== "create" && String(store.selectedId) === String(item.id);
       const extraClass = cfg.rowClass ? cfg.rowClass(item, store) : "";
       const recordLabel = escapeHtml(cfg.recordLabel(item, store));
-      const cells = cfg.columns.map((col) => `<td>${col.render(item, store)}</td>`).join("");
+      const cells = cfg.columns
+        .map((col) => `<td data-label="${escapeHtml(col.label)}">${col.render(item, store)}</td>`)
+        .join("");
       return `
         <tr data-row-id="${escapeHtml(item.id)}" class="${selected ? "is-selected" : ""} ${extraClass}">
           ${cells}
-          <td>
+          <td class="td-actions">
             <div class="row-actions">
               <button type="button" class="m3-icon-btn-sm" data-edit-id="${escapeHtml(item.id)}" aria-label="Editar ${escapeHtml(cfg.singular.toLowerCase())}: ${recordLabel}" title="Editar">
                 ${icons.edit}

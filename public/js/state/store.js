@@ -16,6 +16,7 @@ class AcademicStore {
     this.activeEntity = "aprendices";
     this.activeView = "entity"; // "entity" | "oferta"
     this.selectedId = null;
+    this.editorOpen = false;
     this.mode = "inspect"; // "create" | "edit" | "inspect"
     this.search = "";
     this.statusFilter = "all";
@@ -25,6 +26,7 @@ class AcademicStore {
     this.error = null;
     this.serverOnline = false;
     this.lastHttp = null; // { status, statusText, method, url }
+    this.lastHealthyHttp = null; // Restored when 404 probe alert is dismissed
     this.httpAlert = null; // Friendly non-blocking alert (e.g., 404 probe)
     this.listeners = new Set();
   }
@@ -60,6 +62,7 @@ class AcademicStore {
       this.serverOnline = true;
       this.loading = false;
       this.lastHttp = lastRes?.http || { status: 200, statusText: "OK", method: "GET", url: "/aprendices" };
+      this.lastHealthyHttp = this.lastHttp;
       this.syncSelection();
       this.notify();
       return this.lastHttp;
@@ -146,12 +149,15 @@ class AcademicStore {
       this.saving = false;
       this.serverOnline = true;
       this.lastHttp = http;
+      this.lastHealthyHttp = http;
       this.notify();
       return { record: created, http };
     } catch (err) {
       this.saving = false;
       if (err instanceof HttpError) {
         this.lastHttp = { status: err.status, statusText: err.statusText, method: err.method, url: err.url };
+      } else {
+        this.serverOnline = false;
       }
       this.notify();
       throw err;
@@ -170,12 +176,15 @@ class AcademicStore {
       this.saving = false;
       this.serverOnline = true;
       this.lastHttp = http;
+      this.lastHealthyHttp = http;
       this.notify();
       return { record: updated, http };
     } catch (err) {
       this.saving = false;
       if (err instanceof HttpError) {
         this.lastHttp = { status: err.status, statusText: err.statusText, method: err.method, url: err.url };
+      } else {
+        this.serverOnline = false;
       }
       this.notify();
       throw err;
@@ -199,6 +208,7 @@ class AcademicStore {
       this.saving = false;
       this.serverOnline = true;
       this.lastHttp = http;
+      this.lastHealthyHttp = http;
       this.syncSelection();
       this.notify();
       return { http };
@@ -206,6 +216,8 @@ class AcademicStore {
       this.saving = false;
       if (err instanceof HttpError) {
         this.lastHttp = { status: err.status, statusText: err.statusText, method: err.method, url: err.url };
+      } else {
+        this.serverOnline = false;
       }
       this.notify();
       throw err;
@@ -230,19 +242,29 @@ class AcademicStore {
         this.lastHttp = http;
         this.httpAlert = {
           code: err.status,
+          statusText: http.statusText,
           title: `Error ${err.status} ${http.statusText} capturado sin bloquear la app`,
           detail: `Se consultó ${http.method} ${http.url} y la API respondió ${err.status} ${http.statusText}. La interfaz manejó la excepción de forma segura y los datos permanecen intactos.`,
         };
         this.notify();
         return http;
       }
+      this.serverOnline = false;
+      this.notify();
       throw err;
     }
   }
 
   clearHttpAlert() {
     this.httpAlert = null;
+    if (this.serverOnline && this.lastHealthyHttp && this.lastHttp?.status === 404) {
+      this.lastHttp = this.lastHealthyHttp;
+    }
     this.notify();
+  }
+
+  getDependenciesFor(entityKey, id) {
+    return getDependencies(this.data, entityKey, id);
   }
 
   // Relational lookup helpers

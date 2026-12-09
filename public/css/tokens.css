@@ -53,6 +53,17 @@
   --md-ext-warning: #8A5300;
   --md-ext-warning-container: #FFE8C2;
   --md-ext-on-warning-container: #4E2D00;
+  --md-sys-color-scrim: rgba(0, 0, 0, 0.46);
+
+  /* Palette preview swatch tokens (exact light-mode primary per HCT scheme) */
+  --swatch-violet: #562FFF;
+  --swatch-cobalt: #0052DC;
+  --swatch-cyber: #006972;
+  --swatch-sena: #006D38;
+  --swatch-amber: #964900;
+  --swatch-coral: #934933;
+  --swatch-sakura: #BC004F;
+  --swatch-orchid: #A200BB;
 }
 
 [data-theme="dark"] {
@@ -100,21 +111,9 @@
   --md-sys-color-outline: #928F9F;
   --md-sys-color-outline-variant: #474553;
 
-  --md-sys-color-error: #FFB4AB;
-  --md-sys-color-on-error: #690005;
-  --md-sys-color-error-container: #93000A;
-  --md-sys-color-on-error-container: #FFDAD6;
-
   --md-sys-color-inverse-surface: #E5E0EF;
   --md-sys-color-inverse-on-surface: #312F3A;
   --md-sys-color-inverse-primary: #562FFF;
-
-  --md-ext-success: #79DDA8;
-  --md-ext-success-container: #0B4D32;
-  --md-ext-on-success-container: #CEF5E0;
-  --md-ext-warning: #FFCC7A;
-  --md-ext-warning-container: #5C3600;
-  --md-ext-on-warning-container: #FFE8C2;
 }
 
 /* M3E SENA Esmeralda (#1B7A43 Vibrant) */
@@ -656,6 +655,8 @@
   --md-sys-typescale-title-large-line: 1.75rem;          /* 28sp */
   --md-sys-typescale-title-medium-size: 1rem;            /* 16sp */
   --md-sys-typescale-title-medium-line: 1.5rem;          /* 24sp */
+  --md-sys-typescale-title-small-size: 0.9375rem;        /* 15sp */
+  --md-sys-typescale-title-small-line: 1.3125rem;        /* 21sp */
   --md-sys-typescale-body-medium-size: 0.875rem;         /* 14sp */
   --md-sys-typescale-body-medium-line: 1.25rem;          /* 20sp */
   --md-sys-typescale-body-small-size: 0.75rem;           /* 12sp */
@@ -665,14 +666,14 @@
   --md-sys-typescale-label-medium-size: 0.75rem;         /* 12sp */
   --md-sys-typescale-label-medium-line: 1rem;            /* 16sp */
 
-  /* M3 Expressive Spring Motion Tokens (Web cubic-bezier approximations) */
-  --md-sys-motion-expressive-fast-spatial: cubic-bezier(0.42, 1.67, 0.21, 0.90);
-  --md-sys-motion-expressive-fast-spatial-duration: 350ms;
-  --md-sys-motion-expressive-default-spatial: cubic-bezier(0.38, 1.21, 0.22, 1.00);
-  --md-sys-motion-expressive-default-spatial-duration: 500ms;
-  --md-sys-motion-expressive-fast-effects: cubic-bezier(0.31, 0.94, 0.34, 1.00);
+  /* M3 Emphasized Decelerate & Expressive Effects Motion Tokens */
+  --md-sys-motion-expressive-fast-spatial: cubic-bezier(0.23, 1, 0.32, 1);
+  --md-sys-motion-expressive-fast-spatial-duration: 180ms;
+  --md-sys-motion-expressive-default-spatial: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-expressive-default-spatial-duration: 280ms;
+  --md-sys-motion-expressive-fast-effects: cubic-bezier(0.31, 0.94, 0.34, 1);
   --md-sys-motion-expressive-fast-effects-duration: 150ms;
-  --md-sys-motion-expressive-default-effects: cubic-bezier(0.34, 0.80, 0.34, 1.00);
+  --md-sys-motion-expressive-default-effects: cubic-bezier(0.34, 0.80, 0.34, 1);
   --md-sys-motion-expressive-default-effects-duration: 200ms;
 
   /* Elevation */

@@ -1,4 +1,4 @@
-import { escapeHtml, fullName, normalizeText } from "../utils/formatters.js";
+import { escapeHtml, fullName, normalizeText, pluralize } from "../utils/formatters.js";
 
 export function renderOfertaView(store, handlers) {
   const container = document.getElementById("table-container");
@@ -42,6 +42,17 @@ export function renderOfertaView(store, handlers) {
   const showProgramas = filter === "all" || filter === "programas";
   const showCursos = filter === "all" || filter === "cursos";
 
+  const totalOferta =
+    (store.data.programas || []).filter((p) => Boolean(p.estado)).length +
+    (store.data.cursos || []).filter((c) => c.estado === "Disponible").length;
+  const shownOferta = (showProgramas ? programasDisponibles.length : 0) + (showCursos ? cursosDisponibles.length : 0);
+  const resultsCountEl = document.getElementById("results-count");
+  if (resultsCountEl) {
+    const isFiltered = Boolean(query) || filter !== "all";
+    resultsCountEl.hidden = !isFiltered || totalOferta === 0;
+    resultsCountEl.textContent = `Mostrando ${shownOferta} de ${totalOferta}`;
+  }
+
   if ((!showProgramas || programasDisponibles.length === 0) && (!showCursos || cursosDisponibles.length === 0)) {
     container.innerHTML = `
       <div class="state-box">
@@ -58,8 +69,8 @@ export function renderOfertaView(store, handlers) {
     ? `
       <section class="offer-section" aria-label="Programas de formación vigentes">
         <header class="offer-section-head">
-          <h3 class="offer-section-title">Programas vigentes</h3>
-          <span class="badge badge-success tabular">${programasDisponibles.length} disponibles</span>
+          <h2 class="offer-section-title">Programas vigentes</h2>
+          <span class="badge badge-success tabular">${escapeHtml(pluralize(programasDisponibles.length, "disponible", "disponibles"))}</span>
         </header>
         <div class="offer-grid">
           ${programasDisponibles
@@ -70,11 +81,11 @@ export function renderOfertaView(store, handlers) {
                     <span class="badge badge-neutral tabular">${escapeHtml(p.codigo)}</span>
                     <span class="badge badge-success">Activo</span>
                   </div>
-                  <h4 class="offer-card-title">${escapeHtml(p.nombre)}</h4>
+                  <h3 class="offer-card-title">${escapeHtml(p.nombre)}</h3>
                   <p class="offer-card-meta">${escapeHtml(p.nivel)}</p>
                   <div class="offer-card-footer">
                     <span class="offer-stat-label">Duración</span>
-                    <strong class="offer-stat-value tabular">${escapeHtml(p.duracion)} meses</strong>
+                    <strong class="offer-stat-value tabular">${escapeHtml(pluralize(p.duracion, "mes", "meses"))}</strong>
                   </div>
                 </article>
               `
@@ -89,24 +100,25 @@ export function renderOfertaView(store, handlers) {
     ? `
       <section class="offer-section" aria-label="Cursos disponibles">
         <header class="offer-section-head">
-          <h3 class="offer-section-title">Cursos disponibles</h3>
-          <span class="badge badge-success tabular">${cursosDisponibles.length} disponibles</span>
+          <h2 class="offer-section-title">Cursos disponibles</h2>
+          <span class="badge badge-success tabular">${escapeHtml(pluralize(cursosDisponibles.length, "disponible", "disponibles"))}</span>
         </header>
         <div class="offer-grid">
           ${cursosDisponibles
             .map((c) => {
               const inst = store.getInstructorForCurso(c);
               const instName = fullName(inst) || "Instructor no encontrado";
+              const metaText = `${instName} · ${c.descripcion}`;
               return `
                 <article class="offer-card" data-jump-entity="cursos" data-jump-id="${escapeHtml(c.id)}" tabindex="0" role="button" aria-label="Ver curso ${escapeHtml(c.nombre)}">
                   <div class="offer-card-top">
                     <span class="badge badge-success">${escapeHtml(c.estado)}</span>
                   </div>
-                  <h4 class="offer-card-title">${escapeHtml(c.nombre)}</h4>
-                  <p class="offer-card-meta">${escapeHtml(instName)} · ${escapeHtml(c.descripcion)}</p>
+                  <h3 class="offer-card-title">${escapeHtml(c.nombre)}</h3>
+                  <p class="offer-card-meta" title="${escapeHtml(metaText)}">${escapeHtml(metaText)}</p>
                   <div class="offer-card-footer">
                     <span class="offer-stat-label">Intensidad horaria</span>
-                    <strong class="offer-stat-value tabular">${escapeHtml(c.horas)} horas</strong>
+                    <strong class="offer-stat-value tabular">${escapeHtml(pluralize(c.horas, "hora", "horas"))}</strong>
                   </div>
                 </article>
               `;
