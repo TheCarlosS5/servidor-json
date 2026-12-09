@@ -122,13 +122,29 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .theme-wave-ring,
+  .m3e-emblem.is-theme-pulsing,
+  .skeleton-bar {
+    animation: none;
+  }
+
+  .m3-modal-scrim.is-entering .m3-modal-sheet,
+  .m3-dialog-scrim.is-entering .m3-dialog,
+  .m3-menu.is-entering,
+  .snackbar.is-entering,
+  .snackbar.is-leaving {
+    transform: none;
+  }
+
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    transition-property: opacity, background-color, color, border-color;
+    transition-duration: 150ms;
   }
 }
 
@@ -153,7 +169,7 @@ button {
   top: var(--wave-y, 64px);
   width: 24px;
   height: 24px;
-  border-radius: 9999px;
+  border-radius: var(--md-sys-shape-corner-full);
   border: 3px solid var(--wave-color, var(--md-sys-color-primary));
   background: radial-gradient(circle, color-mix(in srgb, var(--wave-color, var(--md-sys-color-primary)) 22%, transparent), transparent 70%);
   transform: translate(-50%, -50%) scale(0.5);

@@ -234,9 +234,9 @@
 }
 
 .app-shell.is-rail-collapsed .nav-label {
-  font-size: 11px;
-  line-height: 14px;
-  max-width: 72px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  max-width: 76px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -352,8 +352,17 @@
   height: 15px;
   border-radius: var(--md-sys-shape-corner-full);
   flex-shrink: 0;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--md-sys-color-outline-variant);
 }
+
+.palette-dot[data-swatch="violet"] { background-color: var(--swatch-violet); }
+.palette-dot[data-swatch="cobalt"] { background-color: var(--swatch-cobalt); }
+.palette-dot[data-swatch="cyber"] { background-color: var(--swatch-cyber); }
+.palette-dot[data-swatch="sena"] { background-color: var(--swatch-sena); }
+.palette-dot[data-swatch="amber"] { background-color: var(--swatch-amber); }
+.palette-dot[data-swatch="coral"] { background-color: var(--swatch-coral); }
+.palette-dot[data-swatch="sakura"] { background-color: var(--swatch-sakura); }
+.palette-dot[data-swatch="orchid"] { background-color: var(--swatch-orchid); }
 
 .m3-menu {
   position: absolute;
@@ -486,6 +495,43 @@
 /* ==========================================================================
    M3E Filter Chips Bar (8dp -> full pill morph on selection)
    ========================================================================== */
+.filter-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+}
+
+.filter-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.results-count {
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.mobile-sort-wrap {
+  display: none;
+}
+
+.mobile-sort-select {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background-color: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 600;
+}
+
 .filter-chip-bar {
   display: flex;
   align-items: center;
@@ -583,7 +629,7 @@
 .table-scroll {
   overflow-x: auto;
   border-radius: var(--md-sys-shape-corner-large);
-  border: 1px solid var(--md-sys-color-outline-variant);
+  border: none;
 }
 
 .data-table {
@@ -607,11 +653,19 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 28px;
   background: transparent;
   border: none;
   font-weight: 700;
   color: inherit;
-  padding: 2px 0;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+th[aria-sort="ascending"] .sort-btn,
+th[aria-sort="descending"] .sort-btn {
+  color: var(--md-sys-color-primary);
 }
 
 .data-table td {
@@ -619,6 +673,10 @@
   border-bottom: 1px solid var(--md-sys-color-surface-container-high);
   vertical-align: middle;
   overflow-wrap: anywhere;
+}
+
+.data-table td .tabular {
+  white-space: nowrap;
 }
 
 .data-table tbody tr {
@@ -644,6 +702,12 @@
 .data-table tbody tr.is-low-grade.is-selected {
   background-color: var(--md-sys-color-error-container);
   color: var(--md-sys-color-on-error-container);
+}
+
+.data-table tbody tr.is-low-grade .cell-secondary,
+.data-table tbody tr.is-low-grade.is-selected .cell-secondary {
+  color: var(--md-sys-color-on-error-container);
+  opacity: 0.9;
 }
 
 .grade-highlight-cell {
@@ -717,7 +781,7 @@
 .badge-toggle {
   border: 1px solid transparent;
   cursor: pointer;
-  min-height: 30px;
+  min-height: 36px;
   transition: border-radius var(--md-sys-motion-expressive-fast-spatial-duration) var(--md-sys-motion-expressive-fast-spatial),
     transform var(--md-sys-motion-expressive-fast-spatial-duration) var(--md-sys-motion-expressive-fast-spatial),
     box-shadow var(--md-sys-motion-expressive-fast-effects-duration) var(--md-sys-motion-expressive-fast-effects);
@@ -771,7 +835,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 12px;
+  padding: 4px 0;
 }
 
 .offer-section {
@@ -824,9 +888,10 @@
   }
 
   .offer-card:hover .offer-card-meta,
-  .offer-card:hover .offer-stat-label {
+  .offer-card:hover .offer-stat-label,
+  .offer-card:hover .offer-stat-value {
     color: inherit;
-    opacity: 0.88;
+    opacity: 0.92;
   }
 }
 
@@ -843,7 +908,8 @@
 
 .offer-card-title {
   font-family: var(--md-sys-typescale-font-family-brand);
-  font-size: var(--md-sys-typescale-title-small-size);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line);
   font-weight: 700;
   color: inherit;
 }
@@ -852,6 +918,10 @@
   font-size: var(--md-sys-typescale-body-small-size);
   color: var(--md-sys-color-on-surface-variant);
   flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .offer-card-footer {
@@ -944,7 +1014,7 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(0, 0, 0, 0.46);
+  background: var(--md-sys-color-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -991,8 +1061,8 @@
 
 .editor-title {
   font-family: var(--md-sys-typescale-font-family-brand);
-  font-size: var(--md-sys-typescale-headline-small-size);
-  line-height: var(--md-sys-typescale-headline-small-line);
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line);
   font-weight: 600;
   color: var(--md-sys-color-on-surface);
 }
@@ -1073,7 +1143,7 @@
 }
 
 .form-label {
-  font-size: 13px;
+  font-size: var(--md-sys-typescale-label-large-size);
   font-weight: 600;
   color: var(--md-sys-color-on-surface);
 }
@@ -1395,7 +1465,7 @@ textarea.form-control {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(0, 0, 0, 0.48);
+  background: var(--md-sys-color-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1425,8 +1495,8 @@ textarea.form-control {
 
 .m3-dialog-title {
   font-family: var(--md-sys-typescale-font-family-brand);
-  font-size: var(--md-sys-typescale-headline-small-size);
-  line-height: var(--md-sys-typescale-headline-small-line);
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line);
   font-weight: 600;
   color: var(--md-sys-color-on-surface);
 }
@@ -1501,9 +1571,33 @@ textarea.form-control {
 
   .metrics-bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
-  /* M3 Mobile List View (zero mid-word horizontal clipping) */
+  .metric-card {
+    padding: 10px 12px;
+  }
+
+  .m3-chip {
+    min-height: 44px;
+  }
+
+  .badge-toggle {
+    min-height: 44px;
+    padding: 6px 14px;
+  }
+
+  .mobile-sort-wrap:not([hidden]) {
+    display: inline-flex;
+  }
+
+  .filter-toolbar-meta {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  /* M3 Mobile List View (zero mid-word horizontal clipping + clear field labels) */
   .table-scroll {
     border: none;
     overflow: visible;
@@ -1523,7 +1617,7 @@ textarea.form-control {
   .data-table tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 10px;
+    gap: 8px 10px;
     padding: 12px 14px;
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: var(--md-sys-shape-corner-large);
@@ -1553,6 +1647,20 @@ textarea.form-control {
     padding: 0;
     border-bottom: none;
     grid-column: 1 / -1;
+  }
+
+  .data-table td[data-label]:not(:first-child):not(.td-actions)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--md-sys-typescale-label-medium-size);
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+    margin-bottom: 2px;
+  }
+
+  .data-table tbody tr.is-low-grade td[data-label]::before {
+    color: var(--md-sys-color-on-error-container);
+    opacity: 0.85;
   }
 
   .data-table td:first-child {

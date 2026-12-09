@@ -22,6 +22,8 @@ const elements = {
   searchInput: document.getElementById("search-input"),
   clearSearch: document.getElementById("btn-clear-search"),
   filterChips: document.getElementById("filter-chips"),
+  mobileSortWrap: document.getElementById("mobile-sort-wrap"),
+  mobileSortSelect: document.getElementById("mobile-sort-select"),
   btnRailFab: document.getElementById("btn-rail-fab"),
   btnMobileFab: document.getElementById("btn-mobile-fab"),
   btnRailToggle: document.getElementById("btn-rail-toggle"),
@@ -227,8 +229,8 @@ function applyPalette(palette, persist = true) {
     const checkSlot = item.querySelector(".m3-menu-check");
     if (checkSlot) checkSlot.innerHTML = active ? icons.check : "";
     if (active) {
-      if (elements.paletteActiveDot && item.dataset.paletteColor) {
-        elements.paletteActiveDot.style.backgroundColor = item.dataset.paletteColor;
+      if (elements.paletteActiveDot) {
+        elements.paletteActiveDot.dataset.swatch = palette;
       }
       if (elements.paletteActiveLabel && item.dataset.paletteName) {
         elements.paletteActiveLabel.textContent = item.dataset.paletteName;
@@ -469,12 +471,30 @@ function renderFilterChips() {
   });
 }
 
+function renderMobileSort() {
+  if (!elements.mobileSortWrap || !elements.mobileSortSelect) return;
+  if (store.activeView === "oferta") {
+    elements.mobileSortWrap.hidden = true;
+    return;
+  }
+  const sortableCols = ENTITY_CONFIG[store.activeEntity].columns.filter((c) => c.sortable);
+  elements.mobileSortWrap.hidden = sortableCols.length === 0;
+  const currentValue = store.sort.key ? `${store.sort.key}:${store.sort.dir}` : "";
+  elements.mobileSortSelect.innerHTML = [
+    `<option value="">Ordenar…</option>`,
+    ...sortableCols.flatMap((col) => [
+      `<option value="${escapeHtml(col.key)}:asc" ${currentValue === `${col.key}:asc` ? "selected" : ""}>${escapeHtml(col.label)} (A → Z)</option>`,
+      `<option value="${escapeHtml(col.key)}:desc" ${currentValue === `${col.key}:desc` ? "selected" : ""}>${escapeHtml(col.label)} (Z → A)</option>`,
+    ]),
+  ].join("");
+}
+
 function syncHeaderControls() {
   if (store.activeView === "oferta") {
     elements.entityTitle.textContent = "Oferta Académica Disponible";
     elements.entityDescription.textContent =
       "Programas vigentes con su duración en meses y cursos disponibles con intensidad horaria.";
-    elements.searchInput.placeholder = "Buscar programa, nivel, curso o instructor...";
+    elements.searchInput.placeholder = "Buscar programa, curso o instructor...";
   } else {
     const cfg = ENTITY_CONFIG[store.activeEntity];
     elements.entityTitle.textContent = cfg.title;
@@ -486,6 +506,7 @@ function syncHeaderControls() {
   }
   elements.clearSearch.hidden = !store.search;
   renderFilterChips();
+  renderMobileSort();
   renderHttpAlert();
 }
 
@@ -631,6 +652,16 @@ function wireEvents() {
     elements.searchInput?.focus();
   });
 
+  elements.mobileSortSelect?.addEventListener("change", (e) => {
+    const val = e.target.value;
+    if (!val) {
+      store.setState({ sort: { key: null, dir: "asc" } });
+      return;
+    }
+    const [key, dir] = val.split(":");
+    store.setState({ sort: { key, dir: dir === "desc" ? "desc" : "asc" } });
+  });
+
   const handleNew = () => {
     if (store.saving || store.loading) return;
     if (store.activeView === "oferta") {
@@ -696,14 +727,16 @@ function wireEvents() {
   document.querySelectorAll("[data-set-palette]").forEach((item) => {
     item.addEventListener("click", () => {
       const paletteId = item.dataset.setPalette;
-      const paletteColor = item.dataset.paletteColor;
+      const swatchColor = getComputedStyle(document.documentElement)
+        .getPropertyValue(`--swatch-${paletteId}`)
+        .trim();
       runWaveTransition(
         item,
         () => {
           applyPalette(paletteId);
           togglePaletteMenu(false);
         },
-        paletteColor
+        swatchColor
       );
     });
   });
